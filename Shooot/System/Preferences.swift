@@ -319,8 +319,10 @@ struct Shortcut: Equatable, Hashable {
         if flags.contains(.shift) { carbon |= UInt32(shiftKey) }
         if flags.contains(.option) { carbon |= UInt32(optionKey) }
         if flags.contains(.control) { carbon |= UInt32(controlKey) }
-        // A global shortcut requires at least ⌘, ⌥ or ⌃.
-        guard carbon & UInt32(cmdKey | optionKey | controlKey) != 0 else { return nil }
+        // A global shortcut requires at least ⌘, ⌥ or ⌃, except function keys (F1–F20),
+        // which type no character and can stand alone.
+        let isFunctionKey = Self.functionKeys[Int(event.keyCode)] != nil
+        guard isFunctionKey || carbon & UInt32(cmdKey | optionKey | controlKey) != 0 else { return nil }
         keyCode = UInt32(event.keyCode)
         modifiers = carbon
     }
@@ -346,14 +348,19 @@ struct Shortcut: Equatable, Hashable {
         return symbols + Self.keyName(for: keyCode)
     }
 
+    static let functionKeys: [Int: String] = [
+        kVK_F1: "F1", kVK_F2: "F2", kVK_F3: "F3", kVK_F4: "F4", kVK_F5: "F5", kVK_F6: "F6",
+        kVK_F7: "F7", kVK_F8: "F8", kVK_F9: "F9", kVK_F10: "F10", kVK_F11: "F11", kVK_F12: "F12",
+        kVK_F13: "F13", kVK_F14: "F14", kVK_F15: "F15", kVK_F16: "F16", kVK_F17: "F17",
+        kVK_F18: "F18", kVK_F19: "F19", kVK_F20: "F20",
+    ]
+
     static func keyName(for keyCode: UInt32) -> String {
         let special: [Int: String] = [
             kVK_Space: "Space", kVK_Return: "↩", kVK_Tab: "⇥", kVK_Delete: "⌫", kVK_Escape: "⎋",
             kVK_LeftArrow: "←", kVK_RightArrow: "→", kVK_UpArrow: "↑", kVK_DownArrow: "↓",
-            kVK_F1: "F1", kVK_F2: "F2", kVK_F3: "F3", kVK_F4: "F4", kVK_F5: "F5", kVK_F6: "F6",
-            kVK_F7: "F7", kVK_F8: "F8", kVK_F9: "F9", kVK_F10: "F10", kVK_F11: "F11", kVK_F12: "F12",
         ]
-        if let name = special[Int(keyCode)] { return name }
+        if let name = special[Int(keyCode)] ?? functionKeys[Int(keyCode)] { return name }
 
         // Top-row digits are shown as digits, whatever the layout.
         let digits: [Int: String] = [
