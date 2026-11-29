@@ -491,6 +491,7 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
             case "-": setZoom(document.zoom / 1.25)
             case "0": setZoom(1)
             case "d": duplicateSelection()
+            case "b" where flags.contains(.shift): document.performAutoBalance()
             case "r" where flags.contains(.shift): document.apply(.rotateCounterclockwise)
             case "r": document.apply(.rotateClockwise)
             default: super.keyDown(with: event)
