@@ -98,6 +98,7 @@ final class CaptureController {
     }
 
     private func handle(_ outcome: SelectionOutcome, purpose: SelectionPurpose) {
+        if let format = purpose.recordingFormat { return record(outcome, format: format) }
         switch outcome {
         case .cancelled:
             break
@@ -114,6 +115,8 @@ final class CaptureController {
                 recognize(result.image)
             case .scrolling:
                 startScrolling(in: globalRect, screen: result.screen)
+            case .recordVideo, .recordGIF:
+                break // Handled by `record(_:format:)`.
             }
 
         case let .window(info, screen):
@@ -131,6 +134,30 @@ final class CaptureController {
                 }
             }
         }
+    }
+
+    // MARK: - Recording
+
+    /// Recording selection: same viewfinder, with area / window / screen and the format in the bar.
+    func selectForRecording(_ format: RecordingFormat) {
+        select(purpose: format == .gif ? .recordGIF : .recordVideo, mode: .area)
+    }
+
+    private func record(_ outcome: SelectionOutcome, format: RecordingFormat) {
+        let recorder = RecordingController.shared
+        switch outcome {
+        case .cancelled: break
+        case let .screen(display): recorder.begin(.screen(display.screen), format: format)
+        case let .area(result, globalRect):
+            guard let screen = result.screen else { return }
+            recorder.begin(.area(globalRect, screen: screen), format: format)
+        case let .window(info, screen): recorder.begin(.window(info, screen: screen), format: format)
+        }
+    }
+
+    /// Thumbnail of a finished recording.
+    func showRecording(_ result: CaptureResult, fileURL: URL?, projectID: UUID, recording: RecordingInfo) {
+        overlay.show(result, fileURL: fileURL, projectID: projectID, recording: recording)
     }
 
     // MARK: - Scrolling capture
@@ -208,7 +235,7 @@ final class CaptureController {
 
     /// Opens the last capture in the editor, bypassing the thumbnail.
     func annotateLatest() {
-        guard let latest = CaptureStore.shared.items.first else {
+        guard let latest = CaptureStore.shared.items.first(where: { $0.recording == nil }) else {
             HUD.shared.show(symbol: "pencil.tip", title: "No capture yet")
             return
         }

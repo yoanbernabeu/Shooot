@@ -27,6 +27,12 @@ targets:
         LSUIElement: true
         LSApplicationCategoryType: public.app-category.productivity
         NSHumanReadableCopyright: "© 2026 Shooot"
+        NSMicrophoneUsageDescription: "Shooot records your microphone with a screen recording, only when you turn it on in Settings."
+    entitlements:
+      path: Shooot/Shooot.entitlements
+      properties:
+        # Hardened runtime: needed to record the microphone (off by default).
+        com.apple.security.device.audio-input: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.shooot.Shooot
@@ -66,6 +72,8 @@ targets:
       - path: Shooot/Capture/FileNaming.swift
         group: ShoootTests/AppSources
       - path: Shooot/Editor/ImageTransform.swift
+        group: ShoootTests/AppSources
+      - path: Shooot/Recording/RecordingMath.swift
         group: ShoootTests/AppSources
     settings:
       base:

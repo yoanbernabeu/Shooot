@@ -60,6 +60,16 @@ enum CaptureOutput {
         return url
     }
 
+    /// Free URL for a recording in the captures folder, named like captures.
+    static func recordingURL(format: RecordingFormat, kind: CaptureKind, app: String?, window: String?) -> URL {
+        let base = baseName(for: .now, kind: kind, app: app, window: window)
+        let folder = folder
+        let name = RecordingMath.availableFileName(base: base, format: format) {
+            FileManager.default.fileExists(atPath: folder.appendingPathComponent($0).path)
+        }
+        return folder.appendingPathComponent(name)
+    }
+
     /// Saves to the captures folder. Encoding happens in the background:
     /// the URL is returned right away, the file appears a fraction of a second later.
     @discardableResult

@@ -4,15 +4,26 @@ import SwiftUI
 
 /// What the user is currently capturing.
 enum SelectionPurpose {
-    case capture, text, scrolling
+    case capture, text, scrolling, recordVideo, recordGIF
 
     var allowsWindowMode: Bool { self != .scrolling }
+
+    /// Recording: the output format; `nil` for still captures.
+    var recordingFormat: RecordingFormat? {
+        switch self {
+        case .recordVideo: .mp4
+        case .recordGIF: .gif
+        case .capture, .text, .scrolling: nil
+        }
+    }
 
     var title: String? {
         switch self {
         case .capture: nil
         case .text: String(localized: "Capture text")
         case .scrolling: String(localized: "Scrolling capture")
+        case .recordVideo: String(localized: "Record video")
+        case .recordGIF: String(localized: "Record GIF")
         }
     }
 }
@@ -331,8 +342,13 @@ final class SelectionView: NSView {
         // All-in-one bar: physical keys 1 to 5 (top row or numeric keypad,
         // whatever the layout: on AZERTY, no Shift needed).
         let digitKeys: [UInt16: Int] = [18: 1, 19: 2, 20: 3, 21: 4, 23: 5, 83: 1, 84: 2, 85: 3, 86: 4, 87: 5]
-        if let modeBar, let digit = digitKeys[event.keyCode], let mode = AllInOneMode(rawValue: digit) {
+        if let modeBar, let digit = digitKeys[event.keyCode], let mode = AllInOneMode(rawValue: digit), modeBar.modes.contains(mode) {
             modeBar.select(mode)
+            return
+        }
+        // Recording: Tab switches between video and GIF.
+        if let modeBar, modeBar.format != nil, event.keyCode == 48 {
+            modeBar.toggleFormat()
             return
         }
         // "C": copies the color of the pixel targeted by the loupe.

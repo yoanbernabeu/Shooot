@@ -58,11 +58,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 case .retakeArea: controller.retakeArea()
                 case .annotateLatest: controller.annotateLatest()
                 case .openHistory: HistoryWindowController.shared.show()
+                case .recordVideo: RecordingController.shared.toggle(.mp4)
+                case .recordGIF: RecordingController.shared.toggle(.gif)
                 }
             }
             if !registered { unavailable.insert(action) }
         }
         Preferences.shared.unavailableShortcuts = unavailable
+    }
+
+    /// Quitting during a recording: finish and save it first.
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        let waiting = RecordingController.shared.finishBeforeQuit {
+            NSApp.reply(toApplicationShouldTerminate: true)
+        }
+        return waiting ? .terminateLater : .terminateNow
     }
 
     /// Relaunching the app while it is already running (double-click in Finder, `open`…)

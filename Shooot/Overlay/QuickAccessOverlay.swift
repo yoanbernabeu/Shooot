@@ -14,7 +14,7 @@ final class QuickAccessOverlay {
 
     private var cards: [OverlayCard] = []
     /// Recently closed thumbnails, for "Reopen Last Thumbnail".
-    private var recentlyClosed: [(result: CaptureResult, fileURL: URL?, projectID: UUID)] = []
+    private var recentlyClosed: [(result: CaptureResult, fileURL: URL?, projectID: UUID, recording: RecordingInfo?)] = []
 
     var canRestore: Bool {
         let existing = Set(CaptureStore.shared.items.map(\.id))
@@ -25,17 +25,17 @@ final class QuickAccessOverlay {
         let existing = Set(CaptureStore.shared.items.map(\.id))
         recentlyClosed.removeAll { !existing.contains($0.projectID) }
         guard let last = recentlyClosed.popLast() else { return }
-        show(last.result, fileURL: last.fileURL, projectID: last.projectID)
+        show(last.result, fileURL: last.fileURL, projectID: last.projectID, recording: last.recording)
     }
 
-    func show(_ capture: CaptureResult, fileURL: URL?, projectID: UUID) {
+    func show(_ capture: CaptureResult, fileURL: URL?, projectID: UUID, recording: RecordingInfo? = nil) {
         let screen = capture.screen ?? NSScreen.main ?? NSScreen.screens[0]
-        let model = OverlayCardModel(capture: capture, fileURL: fileURL, projectID: projectID)
+        let model = OverlayCardModel(capture: capture, fileURL: fileURL, projectID: projectID, recording: recording)
         // Hint for the first three captures, and again after a week without a capture.
         let defaults = UserDefaults.standard
         let shown = defaults.integer(forKey: "overlayHintCount")
         let last = defaults.object(forKey: "lastCaptureDate") as? Date ?? .distantPast
-        if shown < 3 || Date.now.timeIntervalSince(last) > 7 * 86_400 {
+        if recording == nil, shown < 3 || Date.now.timeIntervalSince(last) > 7 * 86_400 {
             model.showsHint = true
             defaults.set(shown + 1, forKey: "overlayHintCount")
         }
@@ -55,7 +55,8 @@ final class QuickAccessOverlay {
         card.hostingView.onKey = { event in
             let command = event.modifierFlags.contains(.command)
             switch (Int(event.keyCode), event.charactersIgnoringModifiers?.lowercased()) {
-            case (36, _), (76, _): actions.annotate()          // Return: annotate
+            case (36, _), (76, _):                               // Return: annotate (recordings: play)
+                recording == nil ? actions.annotate() : actions.open()
             case (_, "c") where command: actions.copy()          // ⌘C
             case (_, "s") where command: actions.saveAs()        // ⌘S: save as
             case (53, _): actions.close()                        // Escape
@@ -76,7 +77,7 @@ final class QuickAccessOverlay {
         let target = targetFrames(on: screen)[card.id] ?? card.panel.frame
         // Entrance: slides in from the edge (plain fade with "Reduce motion").
         card.panel.setFrame(Motion.reduced ? target : target.offsetBy(dx: edgeSign * target.width, dy: 0), display: false)
-        Motion.announce(String(localized: "Capture ready. Copied to clipboard."))
+        Motion.announce(recording == nil ? String(localized: "Capture ready. Copied to clipboard.") : String(localized: "Recording ready."))
         card.panel.alphaValue = 0
         card.panel.orderFrontRegardless()
         layout(on: screen)
@@ -86,6 +87,10 @@ final class QuickAccessOverlay {
     // MARK: - Actions
 
     private func makeActions(for card: OverlayCard) -> OverlayActions {
+        card.model.recording == nil ? makeImageActions(for: card) : makeRecordingActions(for: card)
+    }
+
+    private func makeImageActions(for card: OverlayCard) -> OverlayActions {
         let model = card.model
         return OverlayActions(
             saveAs: {
@@ -143,6 +148,51 @@ final class QuickAccessOverlay {
         )
     }
 
+    /// Recordings are files: copy, drag and save carry the video or GIF itself.
+    private func makeRecordingActions(for card: OverlayCard) -> OverlayActions {
+        let model = card.model
+        let image = makeImageActions(for: card)
+        return OverlayActions(
+            saveAs: {
+                guard let source = model.mediaURL, let recording = model.recording else { return }
+                let panel = NSSavePanel()
+                panel.allowedContentTypes = [recording.format == .gif ? .gif : .mpeg4Movie]
+                panel.nameFieldStringValue = model.fileURL?.lastPathComponent ?? "Shooot.\(recording.format.fileExtension)"
+                NSApp.activate()
+                guard panel.runModal() == .OK, let url = panel.url else { return }
+                do {
+                    if FileManager.default.fileExists(atPath: url.path) { try FileManager.default.removeItem(at: url) }
+                    try FileManager.default.copyItem(at: source, to: url)
+                } catch {
+                    HUD.shared.show(symbol: "exclamationmark.triangle", title: "Couldn't save the recording", detail: error.localizedDescription)
+                }
+            },
+            annotate: {},
+            copy: {
+                guard let url = model.mediaURL else { return }
+                RecordingFiles.copy(url)
+                withAnimation(.snappy) { model.didCopy = true }
+                Task {
+                    try? await Task.sleep(for: .seconds(1.4))
+                    withAnimation(.snappy) { model.didCopy = false }
+                }
+            },
+            reveal: {
+                if let url = model.mediaURL { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+            },
+            pin: {},
+            delete: image.delete,
+            close: image.close,
+            hoverChanged: image.hoverChanged,
+            dragProvider: {
+                model.mediaURL.flatMap { NSItemProvider(contentsOf: $0) } ?? NSItemProvider()
+            },
+            open: {
+                if let url = model.mediaURL { NSWorkspace.shared.open(url) }
+            }
+        )
+    }
+
     private func copy(_ model: OverlayCardModel) {
         // Same path as everywhere else: honors the 1x / Retina setting.
         CaptureOutput.copyToPasteboard(CaptureResult(image: model.cgImage, scale: model.scale, screen: nil))
@@ -164,7 +214,7 @@ final class QuickAccessOverlay {
         if card.panel.isKeyWindow { card.hostingView.returnFocus() }
         cards.remove(at: index)
         let model = card.model
-        recentlyClosed.append((CaptureResult(image: model.cgImage, scale: model.scale, screen: card.screen), model.fileURL, model.projectID))
+        recentlyClosed.append((CaptureResult(image: model.cgImage, scale: model.scale, screen: card.screen), model.fileURL, model.projectID, model.recording))
         if recentlyClosed.count > 5 { recentlyClosed.removeFirst() }
         card.autoDismissTask?.cancel()
 

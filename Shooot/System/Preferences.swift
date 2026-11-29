@@ -96,6 +96,19 @@ final class Preferences {
     /// Fixed width of exported files, in pixels (0 = original size).
     var exportWidth: Int { didSet { defaults.set(exportWidth, forKey: "exportWidth") } }
 
+    // MARK: Recording
+
+    /// Video frame rate: 30 or 60.
+    var recordFrameRate: Int { didSet { defaults.set(recordFrameRate, forKey: "recordFrameRate") } }
+    var recordCodec: VideoCodec { didSet { defaults.set(recordCodec.rawValue, forKey: "recordCodec") } }
+    var recordShowCursor: Bool { didSet { defaults.set(recordShowCursor, forKey: "recordShowCursor") } }
+    var recordShowClicks: Bool { didSet { defaults.set(recordShowClicks, forKey: "recordShowClicks") } }
+    /// 3-2-1 before the recording starts.
+    var recordCountdown: Bool { didSet { defaults.set(recordCountdown, forKey: "recordCountdown") } }
+    var recordSystemAudio: Bool { didSet { defaults.set(recordSystemAudio, forKey: "recordSystemAudio") } }
+    var recordMicrophone: Bool { didSet { defaults.set(recordMicrophone, forKey: "recordMicrophone") } }
+    var gifSize: GIFSize { didSet { defaults.set(gifSize.rawValue, forKey: "gifSize") } }
+
     /// Shortcuts macOS refused (already taken by another app or not allowed).
     var unavailableShortcuts: Set<ShortcutAction> = []
 
@@ -126,6 +139,9 @@ final class Preferences {
             "showToolLabels": true,
             "bakeRedactions": true,
             "autoRedact": true,
+            "recordFrameRate": 30,
+            "recordShowCursor": true,
+            "recordCountdown": true,
         ])
         copyToClipboard = defaults.bool(forKey: "copyToClipboard")
         saveToFolder = defaults.bool(forKey: "saveToFolder")
@@ -161,6 +177,14 @@ final class Preferences {
         defaultStyleID = defaults.string(forKey: "defaultStyleID").flatMap(UUID.init)
         applyDefaultStyle = defaults.bool(forKey: "applyDefaultStyle")
         exportWidth = defaults.integer(forKey: "exportWidth")
+        recordFrameRate = defaults.integer(forKey: "recordFrameRate") == 60 ? 60 : 30
+        recordCodec = defaults.string(forKey: "recordCodec").flatMap(VideoCodec.init) ?? .h264
+        recordShowCursor = defaults.bool(forKey: "recordShowCursor")
+        recordShowClicks = defaults.bool(forKey: "recordShowClicks")
+        recordCountdown = defaults.bool(forKey: "recordCountdown")
+        recordSystemAudio = defaults.bool(forKey: "recordSystemAudio")
+        recordMicrophone = defaults.bool(forKey: "recordMicrophone")
+        gifSize = GIFSize(rawValue: defaults.integer(forKey: "gifSize")) ?? .medium
         lastAnnotationStyle = defaults.data(forKey: "lastAnnotationStyle").flatMap { try? JSONDecoder().decode(AnnotationStyle.self, from: $0) }
         savedStyles = defaults.data(forKey: "savedStyles").flatMap { try? JSONDecoder().decode([NamedStyle].self, from: $0) } ?? []
         lastBackground = defaults.data(forKey: "lastBackground").flatMap { try? JSONDecoder().decode(BackgroundStyle.self, from: $0) } ?? BackgroundStyle()
@@ -270,6 +294,7 @@ enum Retention: String, CaseIterable, Identifiable {
 
 enum ShortcutAction: String, CaseIterable, Identifiable {
     case allInOne, captureArea, captureScreen, captureWindow, captureScrolling, captureText, retakeArea, annotateLatest, openHistory
+    case recordVideo, recordGIF
 
     var id: String { rawValue }
 
@@ -284,6 +309,8 @@ enum ShortcutAction: String, CaseIterable, Identifiable {
         case .retakeArea: "Capture previous area"
         case .annotateLatest: "Annotate latest capture"
         case .openHistory: "Open history"
+        case .recordVideo: "Record video"
+        case .recordGIF: "Record GIF"
         }
     }
 
@@ -298,6 +325,9 @@ enum ShortcutAction: String, CaseIterable, Identifiable {
             .captureText: Shortcut(keyCode: UInt32(kVK_ANSI_8), modifiers: commandShift),
             .retakeArea: Shortcut(keyCode: UInt32(kVK_ANSI_9), modifiers: commandShift),
             .openHistory: Shortcut(keyCode: UInt32(kVK_ANSI_0), modifiers: commandShift),
+            // Next to macOS's own ⇧⌘5 recording toolbar; G for GIF.
+            .recordVideo: Shortcut(keyCode: UInt32(kVK_ANSI_5), modifiers: commandShift | UInt32(controlKey)),
+            .recordGIF: Shortcut(keyCode: UInt32(kVK_ANSI_G), modifiers: commandShift | UInt32(controlKey)),
         ]
     }
 }

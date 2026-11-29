@@ -1,0 +1,221 @@
+import AVFoundation
+import ScreenCaptureKit
+
+/// What a recording follows.
+enum RecordingTarget {
+    /// Area in global Cocoa coordinates, on one screen.
+    case area(CGRect, screen: NSScreen)
+    /// A window, followed when it moves.
+    case window(WindowInfo, screen: NSScreen)
+    case screen(NSScreen)
+
+    var screen: NSScreen {
+        switch self {
+        case let .area(_, screen), let .window(_, screen), let .screen(screen): screen
+        }
+    }
+
+    var kind: CaptureKind {
+        switch self {
+        case .area: .area
+        case .window: .window
+        case .screen: .screen
+        }
+    }
+}
+
+/// Encoding options read from the settings when a recording starts.
+struct RecordingOptions {
+    var frameRate: Int
+    var codec: VideoCodec
+    var showsCursor: Bool
+    var showsClicks: Bool
+    var systemAudio: Bool
+    var microphone: Bool
+}
+
+/// One recording on ScreenCaptureKit, written straight to an MP4 by `SCRecordingOutput`
+/// (hardware encoder, audio included). Area recordings crop on the GPU with `sourceRect`.
+final class ScreenRecorder {
+    enum Failure: LocalizedError {
+        case displayNotFound
+
+        var errorDescription: String? {
+            String(localized: "The display to record is no longer available.")
+        }
+    }
+
+    let outputURL: URL
+    /// The stream or the file stopped on its own (window closed, display gone, disk full…).
+    var onUnexpectedStop: ((Error?) -> Void)?
+
+    private var stream: SCStream?
+    private var recording: SCRecordingOutput?
+    private let bridge = RecorderBridge()
+    private var finishWaiters: [CheckedContinuation<Void, Never>] = []
+    private var isFinished = false
+    private var isStopping = false
+    private(set) var failure: Error?
+
+    init(outputURL: URL) {
+        self.outputURL = outputURL
+        bridge.handler = { [weak self] event in
+            Task { @MainActor in self?.handle(event) }
+        }
+    }
+
+    /// Starts capturing. Throws if ScreenCaptureKit refuses (permission, invalid source…).
+    func start(_ target: RecordingTarget, options: RecordingOptions) async throws {
+        let (filter, configuration) = try await Self.makeFilter(for: target, options: options)
+
+        let stream = SCStream(filter: filter, configuration: configuration, delegate: bridge)
+        // Unused frames, but without a screen output ScreenCaptureKit logs every dropped frame.
+        try stream.addStreamOutput(bridge, type: .screen, sampleHandlerQueue: bridge.queue)
+
+        let outputConfiguration = SCRecordingOutputConfiguration()
+        outputConfiguration.outputURL = outputURL
+        outputConfiguration.outputFileType = .mp4
+        outputConfiguration.videoCodecType = options.codec == .hevc ? .hevc : .h264
+        let recording = SCRecordingOutput(configuration: outputConfiguration, delegate: bridge)
+        try stream.addRecordingOutput(recording)
+
+        self.stream = stream
+        self.recording = recording
+        try await stream.startCapture()
+    }
+
+    /// Recorded duration so far, in seconds.
+    var recordedDuration: Double {
+        guard let seconds = recording?.recordedDuration.seconds, seconds.isFinite else { return 0 }
+        return seconds
+    }
+
+    /// Stops and waits for the file to be finalized (at most a few seconds).
+    func stop() async {
+        guard !isStopping else { return await waitForFinish() }
+        isStopping = true
+        if let stream { try? await stream.stopCapture() }
+        await waitForFinish()
+        stream = nil
+    }
+
+    private func waitForFinish() async {
+        guard !isFinished else { return }
+        // Safety net: if ScreenCaptureKit never confirms (stream already dead), move on
+        // and let the caller check what made it to disk.
+        let timeout = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(5))
+            self?.markFinished()
+        }
+        await withCheckedContinuation { finishWaiters.append($0) }
+        timeout.cancel()
+    }
+
+    private func markFinished() {
+        guard !isFinished else { return }
+        isFinished = true
+        let waiters = finishWaiters
+        finishWaiters.removeAll()
+        waiters.forEach { $0.resume() }
+    }
+
+    private func handle(_ event: RecorderBridge.Event) {
+        switch event {
+        case .finished:
+            markFinished()
+        case let .failed(error):
+            failure = failure ?? error
+            markFinished()
+            if !isStopping { onUnexpectedStop?(error) }
+        case let .streamStopped(error):
+            if !isStopping { onUnexpectedStop?(error) }
+        case .inactive:
+            // Every recorded window was closed.
+            if !isStopping { onUnexpectedStop?(nil) }
+        }
+    }
+
+    // MARK: - Filter
+
+    private static func makeFilter(for target: RecordingTarget, options: RecordingOptions) async throws -> (SCContentFilter, SCStreamConfiguration) {
+        let configuration = SCStreamConfiguration()
+        configuration.minimumFrameInterval = CMTime(value: 1, timescale: CMTimeScale(options.frameRate))
+        configuration.showsCursor = options.showsCursor
+        configuration.showMouseClicks = options.showsClicks
+        configuration.captureResolution = .best
+        configuration.queueDepth = 6
+        configuration.capturesAudio = options.systemAudio
+        configuration.excludesCurrentProcessAudio = true
+        configuration.captureMicrophone = options.microphone
+        if options.microphone, let device = AVCaptureDevice.default(for: .audio) {
+            configuration.microphoneCaptureDeviceID = device.uniqueID
+        }
+
+        if case let .window(info, _) = target {
+            let filter = SCContentFilter(desktopIndependentWindow: info.window)
+            let scale = CGFloat(filter.pointPixelScale)
+            let size = RecordingMath.videoPixelSize(points: filter.contentRect.size, scale: scale, maxDimension: options.codec.maxDimension)
+            configuration.width = size.width
+            configuration.height = size.height
+            configuration.ignoreShadowsSingleWindow = true
+            configuration.shouldBeOpaque = true
+            return (filter, configuration)
+        }
+
+        // Display: fresh content, so Shooot's own windows (frame, menu bar item) are excluded.
+        let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
+        let screen = target.screen
+        guard let displayID = screen.displayID, let display = content.displays.first(where: { $0.displayID == displayID }) else {
+            throw Failure.displayNotFound
+        }
+        let ownPID = ProcessInfo.processInfo.processIdentifier
+        let ownApps = content.applications.filter { $0.processID == ownPID }
+        let filter = ownApps.isEmpty
+            ? SCContentFilter(display: display, excludingWindows: content.windows.filter { $0.owningApplication?.processID == ownPID })
+            : SCContentFilter(display: display, excludingApplications: ownApps, exceptingWindows: [])
+        let scale = screen.backingScaleFactor
+
+        var points = screen.frame.size
+        if case let .area(rect, _) = target {
+            let source = RecordingMath.sourceRect(global: rect, screenFrame: screen.frame)
+            configuration.sourceRect = source
+            points = source.size
+        }
+        let size = RecordingMath.videoPixelSize(points: points, scale: scale, maxDimension: options.codec.maxDimension)
+        configuration.width = size.width
+        configuration.height = size.height
+        return (filter, configuration)
+    }
+}
+
+/// ScreenCaptureKit callbacks arrive on its own queues: this bridge forwards them to the main actor.
+nonisolated final class RecorderBridge: NSObject, SCStreamDelegate, SCStreamOutput, SCRecordingOutputDelegate, @unchecked Sendable {
+    enum Event: Sendable {
+        case finished
+        case failed(Error)
+        case streamStopped(Error)
+        case inactive
+    }
+
+    let queue = DispatchQueue(label: "app.shooot.recording.frames", qos: .userInitiated)
+    /// Set once, before the stream starts.
+    var handler: (@Sendable (Event) -> Void)?
+
+    func stream(_ stream: SCStream, didOutputSampleBuffer sampleBuffer: CMSampleBuffer, of type: SCStreamOutputType) {}
+
+    func stream(_ stream: SCStream, didStopWithError error: Error) {
+        handler?(.streamStopped(error))
+    }
+
+    func streamDidBecomeInactive(_ stream: SCStream) {
+        handler?(.inactive)
+    }
+
+    func recordingOutputDidFinishRecording(_ recordingOutput: SCRecordingOutput) {
+        handler?(.finished)
+    }
+
+    func recordingOutput(_ recordingOutput: SCRecordingOutput, didFailWithError error: Error) {
+        handler?(.failed(error))
+    }
+}

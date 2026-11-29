@@ -35,19 +35,28 @@ final class OverlayCardModel {
     let pointSize: CGSize
     let fileURL: URL?
     let projectID: UUID
+    /// Screen recording: the thumbnail is its first frame.
+    let recording: RecordingInfo?
     var isHovering = false
     var didCopy = false
     var countdown: Countdown?
     /// "Double-click to annotate" hint, shown only for the first captures.
     var showsHint = false
 
-    init(capture: CaptureResult, fileURL: URL?, projectID: UUID) {
+    init(capture: CaptureResult, fileURL: URL?, projectID: UUID, recording: RecordingInfo? = nil) {
         self.projectID = projectID
+        self.recording = recording
         self.image = NSImage(cgImage: capture.image, size: capture.pointSize)
         self.cgImage = capture.image
         self.scale = capture.scale
         self.pointSize = capture.pointSize
         self.fileURL = fileURL
+    }
+
+    /// Recording file to share: the saved copy, or the library's.
+    var mediaURL: URL? {
+        if let fileURL, FileManager.default.fileExists(atPath: fileURL.path) { return fileURL }
+        return CaptureStore.shared.mediaURL(projectID)
     }
 }
 
@@ -61,6 +70,8 @@ struct OverlayActions {
     var close: () -> Void
     var hoverChanged: (Bool) -> Void
     var dragProvider: () -> NSItemProvider
+    /// Recordings: plays the file in the default app.
+    var open: () -> Void = {}
 }
 
 /// Post-capture thumbnail: just the image; actions appear only on hover.
@@ -80,7 +91,14 @@ struct OverlayCardView: View {
                 .frame(width: thumbnailSize.width, height: thumbnailSize.height, alignment: .top)
 
             if model.isHovering {
-                hoverLayer
+                Group {
+                    if model.recording != nil { recordingHoverLayer } else { hoverLayer }
+                }
+                .transition(.opacity)
+            } else if let recording = model.recording {
+                RecordingBadge(info: recording)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                    .padding(8)
                     .transition(.opacity)
             }
         }
@@ -96,13 +114,13 @@ struct OverlayCardView: View {
             withAnimation(.easeOut(duration: 0.15)) { model.isHovering = hovering }
             actions.hoverChanged(hovering)
         }
-        .onTapGesture(count: 2, perform: actions.annotate)
+        .onTapGesture(count: 2, perform: model.recording == nil ? actions.annotate : actions.open)
         .onDrag { actions.dragProvider() }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("Capture, \(Int(model.pointSize.width)) by \(Int(model.pointSize.height)) points"))
-        .accessibilityAction(named: Text("Annotate"), actions.annotate)
+        .accessibilityLabel(accessibilityLabel)
+        .accessibilityAction(named: model.recording == nil ? Text("Annotate") : Text("Open"), model.recording == nil ? actions.annotate : actions.open)
         .accessibilityAction(named: Text("Copy"), actions.copy)
-        .accessibilityAction(named: Text("Pin to Screen"), actions.pin)
+        .accessibilityAction(named: model.recording == nil ? Text("Pin to Screen") : Text("Save As…"), model.recording == nil ? actions.pin : actions.saveAs)
         .accessibilityAction(named: Text("Show in Finder"), actions.reveal)
         .accessibilityAction(named: Text("Move to Trash"), actions.delete)
         .accessibilityAction(named: Text("Close"), actions.close)
@@ -120,6 +138,44 @@ struct OverlayCardView: View {
             }
         }
         .padding(OverlayMetrics.margin)
+    }
+
+    private var accessibilityLabel: Text {
+        if let recording = model.recording {
+            return Text("Recording, \(RecordingMath.formatElapsed(recording.duration))")
+        }
+        return Text("Capture, \(Int(model.pointSize.width)) by \(Int(model.pointSize.height)) points")
+    }
+
+    /// Recordings: play and copy the file; no annotation or pin.
+    private var recordingHoverLayer: some View {
+        ZStack {
+            Color.black.opacity(0.45)
+
+            VStack(spacing: 8) {
+                TextAction(title: "Open", action: actions.open)
+                TextAction(
+                    title: model.didCopy ? "Copied" : "Copy",
+                    isConfirmed: model.didCopy,
+                    action: actions.copy
+                )
+            }
+
+            VStack {
+                HStack {
+                    CornerAction(symbol: "xmark", label: "Close", action: actions.close)
+                    Spacer()
+                    CornerAction(symbol: "square.and.arrow.down", label: "Save As…", action: actions.saveAs)
+                }
+                Spacer()
+                HStack {
+                    CornerAction(symbol: "trash", label: "Move to Trash", action: actions.delete)
+                    Spacer()
+                    CornerAction(symbol: "folder", label: "Show in Finder", action: actions.reveal)
+                }
+            }
+            .padding(8)
+        }
     }
 
     private var hoverLayer: some View {
@@ -151,6 +207,26 @@ struct OverlayCardView: View {
             }
             .padding(8)
         }
+    }
+}
+
+/// Duration and format of a recording, over its first frame: "▶ 0:12 · GIF".
+struct RecordingBadge: View {
+    let info: RecordingInfo
+
+    var body: some View {
+        HStack(spacing: 5) {
+            Image(systemName: "play.fill")
+                .font(.system(size: 8, weight: .bold))
+            Text(verbatim: RecordingFiles.badge(info))
+                .font(Theme.readout(11, .semibold))
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, 7)
+        .frame(height: 20)
+        .background(Theme.panel.opacity(0.88), in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous).strokeBorder(Theme.hairline, lineWidth: 0.5))
+        .accessibilityHidden(true)
     }
 }
 

@@ -26,6 +26,9 @@ struct CaptureProject: Codable {
     var pending: Bool?
     /// Saved style applied to this capture (for "Update" in the editor).
     var styleID: UUID?
+    /// Screen recording: the video or GIF sits next to `original.png` (its first frame).
+    /// Absent in captures and in libraries written before recordings existed.
+    var recording: RecordingInfo?
 
     var isEdited: Bool { !annotations.isEmpty || cropRect != nil || (background != nil && autoStyled != true) }
 }
@@ -40,6 +43,16 @@ struct CaptureItem: Identifiable, Hashable {
     var exportURL: URL?
     var recognizedText: String?
     var revision: Int
+    var recording: RecordingInfo? = nil
+}
+
+/// A screen recording's media, stored in the capture's bundle.
+struct RecordingInfo: Codable, Hashable {
+    var format: RecordingFormat
+    /// Seconds.
+    var duration: Double
+    /// Media file name inside the bundle ("recording.mp4").
+    var fileName: String
 }
 
 /// Capture library: `~/Library/Application Support/Shooot/Library/<id>.shooot/`
@@ -120,6 +133,12 @@ final class CaptureStore {
     private func projectURL(_ id: UUID) -> URL { bundle(id).appendingPathComponent("project.json") }
     private func previewURL(_ id: UUID) -> URL { bundle(id).appendingPathComponent("preview.png") }
 
+    /// Video or GIF of a recording, inside the library.
+    func mediaURL(_ id: UUID) -> URL? {
+        let info = items.first(where: { $0.id == id })?.recording ?? project(id)?.recording
+        return info.map { bundle(id).appendingPathComponent($0.fileName) }
+    }
+
     // MARK: - Reading
 
     private func load() {
@@ -148,7 +167,8 @@ final class CaptureStore {
             isEdited: project.isEdited,
             exportURL: Self.resolveExport(project),
             recognizedText: project.recognizedText,
-            revision: revision
+            revision: revision,
+            recording: project.recording
         )
     }
 
@@ -232,6 +252,39 @@ final class CaptureStore {
         }
 
         if indexText, Preferences.shared.recognizeText { self.indexText(of: image, for: id) }
+        purgeExpired()
+        return id
+    }
+
+    /// Adds a screen recording: `media` is moved into the library, `firstFrame` serves as
+    /// the thumbnail (and as `original.png`, so older versions of Shooot still list it).
+    @discardableResult
+    func addRecording(media: URL, info: RecordingInfo, firstFrame: CGImage, scale: CGFloat, kind: CaptureKind, exportURL: URL?) throws -> UUID {
+        let id = UUID()
+        let bundleURL = bundle(id)
+        do {
+            try FileManager.default.createDirectory(at: bundleURL, withIntermediateDirectories: true)
+            try FileManager.default.moveItem(at: media, to: bundleURL.appendingPathComponent(info.fileName))
+        } catch {
+            try? FileManager.default.removeItem(at: bundleURL)
+            throw error
+        }
+        var project = CaptureProject(id: id, createdAt: .now, kind: kind, scale: scale, exportPath: exportURL?.path)
+        project.recording = info
+        project.exportBookmark = Self.bookmark(for: exportURL)
+        if let data = try? encoder.encode(project) {
+            latestProjects[id] = project
+            try? data.write(to: projectURL(id), options: .atomic)
+        }
+        let pointSize = CGSize(width: CGFloat(firstFrame.width) / scale, height: CGFloat(firstFrame.height) / scale)
+        items.insert(item(from: project, pointSize: pointSize), at: 0)
+        pendingOriginals[id] = firstFrame
+        enqueueWrite(id) {
+            try? PNGFile.write(firstFrame, scale: scale, to: bundleURL.appendingPathComponent("original.png"))
+            if let preview = PNGFile.downscaled(firstFrame, maxPixels: 720) {
+                try? PNGFile.write(preview, scale: 1, to: bundleURL.appendingPathComponent("preview.png"))
+            }
+        }
         purgeExpired()
         return id
     }
