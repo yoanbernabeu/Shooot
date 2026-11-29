@@ -25,7 +25,8 @@ import { repo, version, faq } from '../site';
 // Capture modes and their default shortcuts (from the README). Modes without a default shortcut have none.
 const capture: [string, string][] = [
   ['Area', '⇧ ⌘ 2'], ['Window', '⇧ ⌘ 6'], ['Full screen', '⇧ ⌘ 1'], ['Scrolling', '⇧ ⌘ 7'],
-  ['Text (OCR)', '⇧ ⌘ 8'], ['Previous area', '⇧ ⌘ 9'], ['All-in-one', '⌃ ⇧ ⌘ 2'], ['History', '⇧ ⌘ 0'],
+  ['Text (OCR)', '⇧ ⌘ 8'], ['Video', '⌃ ⇧ ⌘ 5'], ['GIF', '⌃ ⇧ ⌘ G'], ['Colour', '⌃ ⇧ ⌘ C'],
+  ['All-in-one', '⌃ ⇧ ⌘ 2'], ['Previous area', '⇧ ⌘ 9'], ['History', '⇧ ⌘ 0'],
 ];
 const modes = [
   { id: 'area', name: 'Area', keys: '⇧⌘2', line: 'Pixel loupe, live size and the color under the cursor.', src: modeArea,
@@ -54,7 +55,7 @@ const facts: [string, string][] = [
     mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
   }]}
   title="Shooot · Free, open-source screenshot app for Mac"
-  description="Capture, annotate, hide personal info and find any capture by its text. A native macOS app. Free, MIT, nothing leaves your Mac."
+  description="Capture, record, annotate, hide personal info and find any capture by its text. A native macOS app. Free, MIT, nothing leaves your Mac."
 >
   <Nav />
 
@@ -67,7 +68,7 @@ const facts: [string, string][] = [
           <h1>Pixel‑sharp screenshots. <em class="focus">Free</em> for good.</h1>
         </div>
         <div class="hero-side">
-          <p class="lede">Capture, annotate, hide personal info, find any capture by its text. <strong>Nothing leaves your Mac.</strong></p>
+          <p class="lede">Capture, record, annotate, hide personal info, find any capture by its text. <strong>Nothing leaves your Mac.</strong></p>
           <Install id="install-top" />
           <p class="specs"><span>v{version}</span><span>macOS 26+</span><span>Apple silicon &amp; Intel</span><span>MIT</span></p>
         </div>
@@ -153,7 +154,7 @@ const facts: [string, string][] = [
         <header class="chapter-head">
           <span class="label">Capture</span>
           <h2>Every way to grab the screen.</h2>
-          <p>Every shortcut is yours to change, even F19 alone. Screenshots only: no video, no GIF.</p>
+          <p>Every shortcut is yours to change, even F19 alone.</p>
         </header>
         <Modes modes={modes} />
         <div class="spec">

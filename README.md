@@ -1,6 +1,6 @@
 # Shooot
 
-A native macOS screenshot tool. Capture, annotate, redact and share without leaving the keyboard.
+A native macOS screenshot and screen recording tool. Capture, record, annotate, redact and share without leaving the keyboard.
 Free and open source. No account, no cloud, no telemetry: everything stays on your Mac.
 
 ## Install
@@ -28,8 +28,9 @@ xattr -dr com.apple.quarantine /Applications/Shooot.app
 
 ## First launch
 
-Shooot lives in the menu bar. macOS asks for **Screen Recording** permission the first time you capture:
-it is needed to read pixels on screen. Shooot never records video.
+Shooot lives in the menu bar. The welcome window asks for **Screen Recording** permission:
+macOS requires it for any app that reads pixels on screen. Shooot only looks at your screen
+when you capture or record, and never sends anything anywhere.
 
 | Shortcut | Action |
 | --- | --- |
@@ -39,6 +40,9 @@ it is needed to read pixels on screen. Shooot never records video.
 | ⇧⌘1 | Capture the full screen |
 | ⇧⌘7 | Scrolling capture |
 | ⇧⌘8 | Capture text (OCR) |
+| ⌃⇧⌘5 | Record a video |
+| ⌃⇧⌘G | Record a GIF |
+| ⌃⇧⌘C | Pick a colour on screen |
 | ⇧⌘0 | History |
 
 All shortcuts can be changed in Settings.
@@ -46,7 +50,10 @@ All shortcuts can be changed in Settings.
 ## What it does
 
 - Area, window, full screen, scrolling and self-timer captures, with a pixel loupe.
+- Video and GIF recording of an area, a window or the full screen, with system audio and microphone.
+- Colour picker: copy any pixel on screen as HEX, RGB or HSL.
 - Editor with arrows, shapes, text, highlighter, counters, redaction, spotlight, crop, rotate and backgrounds.
+- Smart eraser, one-click background removal and auto-balance, on device.
 - Hides personal information (emails, card numbers, IBANs, phone numbers, addresses, names, tokens) in one click.
 - Text recognition and QR codes, on device.
 - History where every capture stays editable, searchable by the text it contains.
