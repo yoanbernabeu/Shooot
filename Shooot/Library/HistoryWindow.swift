@@ -58,7 +58,7 @@ enum CaptureActions {
     /// Final image of a project (annotations included).
     static func finalResult(_ item: CaptureItem) -> CaptureResult? {
         let store = CaptureStore.shared
-        guard let project = store.project(item.id), let original = store.original(item.id) else { return nil }
+        guard let project = store.project(item.id), let original = store.base(item.id) else { return nil }
         guard project.isEdited else { return CaptureResult(image: original, scale: project.scale, screen: nil) }
         let document = AnnotationDocument(image: original, scale: project.scale, project: project)
         guard let image = document.finalImage() else { return nil }

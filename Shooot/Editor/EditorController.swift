@@ -13,7 +13,7 @@ final class EditorController {
             existing.show()
             return
         }
-        guard let image = CaptureStore.shared.original(projectID),
+        guard let image = CaptureStore.shared.base(projectID),
               let project = CaptureStore.shared.project(projectID)
         else { return }
         let session = EditorSession(image: image, project: project, screen: screen)
@@ -163,6 +163,12 @@ final class EditorSession: NSObject, NSWindowDelegate {
         // Auto-redaction isn't finished: don't export an image that is still readable.
         guard !document.isRedacting else {
             HUD.shared.show(symbol: "eye.slash", title: "Hiding personal info…")
+            return nil
+        }
+        // A pixel edit is still being computed: export once it lands.
+        if let activity = document.retouchActivity {
+            HUD.shared.show(symbol: activity == .erasing ? "eraser" : "person.and.background.dotted",
+                            title: activity == .erasing ? "Erasing…" : "Removing background…")
             return nil
         }
         guard let image = document.finalImage() else { return nil }
