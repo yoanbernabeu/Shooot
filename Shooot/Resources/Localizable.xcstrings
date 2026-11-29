@@ -657,6 +657,38 @@
         }
       }
     },
+    "Auto-balance" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Équilibrage auto"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Equilibrado automático"
+          }
+        }
+      }
+    },
+    "Auto-balance (⇧⌘B)" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Équilibrage auto (⇧⌘B)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Equilibrado automático (⇧⌘B)"
+          }
+        }
+      }
+    },
     "Auto-scroll" : {
       "localizations" : {
         "es" : {
@@ -781,6 +813,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "En bas à droite"
+          }
+        }
+      }
+    },
+    "Brush size" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taille du pinceau"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tamaño del pincel"
+          }
+        }
+      }
+    },
+    "Brush size  [ ]" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taille du pinceau  [ ]"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tamaño del pincel  [ ]"
           }
         }
       }
@@ -1233,6 +1297,22 @@
         }
       }
     },
+    "Codec" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codec"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Códec"
+          }
+        }
+      }
+    },
     "Colour copied" : {
       "localizations" : {
         "es" : {
@@ -1245,6 +1325,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couleur copiée"
+          }
+        }
+      }
+    },
+    "Colour picker" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pipette"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuentagotas"
           }
         }
       }
@@ -1457,6 +1553,22 @@
         }
       }
     },
+    "Couldn't create the GIF" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de créer le GIF"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se ha podido crear el GIF"
+          }
+        }
+      }
+    },
     "Couldn't export the styles" : {
       "localizations" : {
         "es" : {
@@ -1485,6 +1597,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossible d'enregistrer la capture"
+          }
+        }
+      }
+    },
+    "Couldn't save the recording" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible d’enregistrer la vidéo"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se ha podido guardar la grabación"
+          }
+        }
+      }
+    },
+    "Count down before recording" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compte à rebours avant l’enregistrement"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuenta atrás antes de grabar"
           }
         }
       }
@@ -1533,6 +1677,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couleur personnalisée"
+          }
+        }
+      }
+    },
+    "Default format" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Format par défaut"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Formato predeterminado"
           }
         }
       }
@@ -1681,6 +1841,38 @@
         }
       }
     },
+    "Erase" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effacer"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Borrar"
+          }
+        }
+      }
+    },
+    "Erasing…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effacement…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Borrando…"
+          }
+        }
+      }
+    },
     "Esc" : {
       "localizations" : {
         "es" : {
@@ -1821,6 +2013,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Trouve les noms, adresses, e-mails, numéros de téléphone, de carte, IBAN et d'identité, adresses IP et jetons, et les recouvre d'un rectangle noir."
+          }
+        }
+      }
+    },
+    "Finishing the recording…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finalisation de l’enregistrement…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminando la grabación…"
           }
         }
       }
@@ -1985,6 +2193,22 @@
         }
       }
     },
+    "Frame rate" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fréquence d’images"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frecuencia de fotogramas"
+          }
+        }
+      }
+    },
     "Full resolution (Retina)" : {
       "localizations" : {
         "es" : {
@@ -1997,6 +2221,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pleine résolution (Retina)"
+          }
+        }
+      }
+    },
+    "GIF" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GIF"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GIF"
+          }
+        }
+      }
+    },
+    "GIF %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GIF %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GIF %@"
+          }
+        }
+      }
+    },
+    "GIFs play at 15 frames per second, without sound." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les GIF sont lus à 15 images par seconde, sans son."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los GIF se reproducen a 15 fotogramas por segundo, sin sonido."
           }
         }
       }
@@ -2045,6 +2317,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vert"
+          }
+        }
+      }
+    },
+    "H.264 (most compatible)" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "H.264 (le plus compatible)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "H.264 (el más compatible)"
+          }
+        }
+      }
+    },
+    "HEVC (smaller files)" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HEVC (fichiers plus légers)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HEVC (archivos más pequeños)"
           }
         }
       }
@@ -2109,6 +2413,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Masquage des infos personnelles…"
+          }
+        }
+      }
+    },
+    "Highlight clicks" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mettre en évidence les clics"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resaltar los clics"
           }
         }
       }
@@ -2189,6 +2509,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dans %@"
+          }
+        }
+      }
+    },
+    "Isolates the main subject (a person, a product, a logo) and makes the rest transparent, on your Mac.  ⇧E" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Isole le sujet principal (une personne, un produit, un logo) et rend le reste transparent, sur votre Mac.  ⇧E"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aísla el sujeto principal (una persona, un producto, un logotipo) y hace transparente el resto, en tu Mac.  ⇧E"
           }
         }
       }
@@ -2497,6 +2833,22 @@
         }
       }
     },
+    "No content to frame" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun contenu à cadrer"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay contenido que encuadrar"
+          }
+        }
+      }
+    },
     "No edited captures" : {
       "localizations" : {
         "es" : {
@@ -2577,6 +2929,38 @@
         }
       }
     },
+    "No recordings" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun enregistrement"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay grabaciones"
+          }
+        }
+      }
+    },
+    "No subject found" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun sujet trouvé"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se ha encontrado ningún sujeto"
+          }
+        }
+      }
+    },
     "No text found" : {
       "localizations" : {
         "es" : {
@@ -2605,6 +2989,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucun"
+          }
+        }
+      }
+    },
+    "Nothing to trim" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien à rogner"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nada que recortar"
+          }
+        }
+      }
+    },
+    "Nudge" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Décaler"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desplazar"
           }
         }
       }
@@ -2689,6 +3105,22 @@
         }
       }
     },
+    "Open Settings…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir les Réglages…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir Ajustes…"
+          }
+        }
+      }
+    },
     "Open Shooot at login" : {
       "localizations" : {
         "es" : {
@@ -2717,6 +3149,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvrir les Réglages Système"
+          }
+        }
+      }
+    },
+    "Open System Settings…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir Réglages Système…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir Ajustes del Sistema…"
           }
         }
       }
@@ -2833,6 +3281,54 @@
         }
       }
     },
+    "Pick Colour" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prélever une couleur"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tomar un color"
+          }
+        }
+      }
+    },
+    "Pick a colour" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prélevez une couleur"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toma un color"
+          }
+        }
+      }
+    },
+    "Pick colour" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prélever une couleur"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tomar un color"
+          }
+        }
+      }
+    },
     "Pill" : {
       "localizations" : {
         "es" : {
@@ -2913,6 +3409,38 @@
         }
       }
     },
+    "Press Tab while picking to switch format, and the arrow keys to move by one pixel. Colours are copied in sRGB." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appuyez sur Tab pendant le prélèvement pour changer de format, et sur les flèches pour vous déplacer d’un pixel. Les couleurs sont copiées en sRGB."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pulsa Tab mientras tomas un color para cambiar de formato, y las flechas para moverte un píxel. Los colores se copian en sRGB."
+          }
+        }
+      }
+    },
+    "Press the recording shortcut again, or click the timer in the menu bar, to stop." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour arrêter, appuyez à nouveau sur le raccourci d’enregistrement ou cliquez sur le minuteur dans la barre des menus."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para detener, vuelve a pulsar el atajo de grabación o haz clic en el temporizador de la barra de menús."
+          }
+        }
+      }
+    },
     "QR code copied" : {
       "localizations" : {
         "es" : {
@@ -2941,6 +3469,198 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quitter Shooot"
+          }
+        }
+      }
+    },
+    "Record GIF" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrer un GIF"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grabar GIF"
+          }
+        }
+      }
+    },
+    "Record Video" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrer une vidéo"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grabar vídeo"
+          }
+        }
+      }
+    },
+    "Record a video or a GIF to find it here." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrez une vidéo ou un GIF pour le retrouver ici."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Graba un vídeo o un GIF para encontrarlo aquí."
+          }
+        }
+      }
+    },
+    "Record microphone" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrer le micro"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grabar el micrófono"
+          }
+        }
+      }
+    },
+    "Record system audio" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrer le son du système"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grabar el audio del sistema"
+          }
+        }
+      }
+    },
+    "Record video" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrer une vidéo"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grabar vídeo"
+          }
+        }
+      }
+    },
+    "Recording" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrement"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grabación"
+          }
+        }
+      }
+    },
+    "Recording failed" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Échec de l’enregistrement"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Error en la grabación"
+          }
+        }
+      }
+    },
+    "Recording ready." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrement prêt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grabación lista."
+          }
+        }
+      }
+    },
+    "Recording stopped" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrement arrêté"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grabación detenida"
+          }
+        }
+      }
+    },
+    "Recording, %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrement, %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grabación, %@"
+          }
+        }
+      }
+    },
+    "Recordings" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrements"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grabaciones"
           }
         }
       }
@@ -3009,6 +3729,22 @@
         }
       }
     },
+    "Redo %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rétablir %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rehacer %@"
+          }
+        }
+      }
+    },
     "Relaunch Shooot" : {
       "localizations" : {
         "es" : {
@@ -3057,6 +3793,22 @@
         }
       }
     },
+    "Remove background" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer l’arrière-plan"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitar el fondo"
+          }
+        }
+      }
+    },
     "Remove from History" : {
       "localizations" : {
         "es" : {
@@ -3085,6 +3837,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Retirée de l'historique"
+          }
+        }
+      }
+    },
+    "Removing background…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suppression de l’arrière-plan…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitando el fondo…"
           }
         }
       }
@@ -3309,6 +4077,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enregistrée dans l'historique"
+          }
+        }
+      }
+    },
+    "Saving…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrement…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardando…"
           }
         }
       }
@@ -3633,6 +4417,22 @@
         }
       }
     },
+    "Shooot isn't allowed to use the microphone." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shooot n’est pas autorisé à utiliser le micro."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shooot no tiene permiso para usar el micrófono."
+          }
+        }
+      }
+    },
     "Shooot lives in the menu bar. If the notch hides its icon, open Shooot again to bring this window back." : {
       "localizations" : {
         "es" : {
@@ -3761,6 +4561,22 @@
         }
       }
     },
+    "Show the pointer" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher le pointeur"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar el puntero"
+          }
+        }
+      }
+    },
     "Show tool names" : {
       "localizations" : {
         "es" : {
@@ -3873,6 +4689,38 @@
         }
       }
     },
+    "Sound" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sonido"
+          }
+        }
+      }
+    },
+    "Sound is recorded in videos only. Everything stays on your Mac." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le son n’est enregistré que dans les vidéos. Tout reste sur votre Mac."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El sonido solo se graba en los vídeos. Todo se queda en tu Mac."
+          }
+        }
+      }
+    },
     "Space" : {
       "localizations" : {
         "es" : {
@@ -3981,6 +4829,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Arrêter"
+          }
+        }
+      }
+    },
+    "Stop Recording" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrêter l’enregistrement"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detener la grabación"
+          }
+        }
+      }
+    },
+    "Stop Recording — %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrêter l’enregistrement — %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detener la grabación — %@"
           }
         }
       }
@@ -4113,6 +4993,22 @@
         }
       }
     },
+    "Tab" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tab"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tab"
+          }
+        }
+      }
+    },
     "Text" : {
       "localizations" : {
         "es" : {
@@ -4161,6 +5057,102 @@
         }
       }
     },
+    "The GIF couldn't be written." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible d’écrire le GIF."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se ha podido escribir el GIF."
+          }
+        }
+      }
+    },
+    "The display to record is no longer available." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’écran à enregistrer n’est plus disponible."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La pantalla que quieres grabar ya no está disponible."
+          }
+        }
+      }
+    },
+    "The display was disconnected." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’écran a été déconnecté."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La pantalla se ha desconectado."
+          }
+        }
+      }
+    },
+    "The margins are already balanced." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les marges sont déjà équilibrées."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los márgenes ya están equilibrados."
+          }
+        }
+      }
+    },
+    "The recording has no video." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’enregistrement ne contient pas de vidéo."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La grabación no contiene vídeo."
+          }
+        }
+      }
+    },
+    "The recording was kept as a video." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’enregistrement a été conservé en vidéo."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La grabación se ha conservado como vídeo."
+          }
+        }
+      }
+    },
     "The unredacted original stays in your history." : {
       "localizations" : {
         "es" : {
@@ -4173,6 +5165,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "L'original non masqué reste dans votre historique."
+          }
+        }
+      }
+    },
+    "The window was closed." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La fenêtre a été fermée."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La ventana se ha cerrado."
           }
         }
       }
@@ -4273,6 +5281,38 @@
         }
       }
     },
+    "Turn it on in System Settings" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activez-la dans Réglages Système"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actívalo en Ajustes del Sistema"
+          }
+        }
+      }
+    },
+    "Turned it on? Relaunch to finish." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "C’est activé ? Relancez pour terminer."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Ya lo activaste? Vuelve a abrir la app para terminar."
+          }
+        }
+      }
+    },
     "Type shortcut…" : {
       "localizations" : {
         "es" : {
@@ -4301,6 +5341,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Défaire"
+          }
+        }
+      }
+    },
+    "Undo %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annuler %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deshacer %@"
           }
         }
       }
@@ -4381,6 +5437,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Les unes sous les autres"
+          }
+        }
+      }
+    },
+    "Video" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vidéo"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vídeo"
           }
         }
       }
