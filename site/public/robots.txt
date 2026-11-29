@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://yoanbernabeu.github.io/Shooot/sitemap.xml

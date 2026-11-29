@@ -20,7 +20,7 @@ import modePin from '../assets/screens/mode-pin.png';
 import modeOverlay from '../assets/screens/mode-overlay.png';
 import modeScrollingResult from '../assets/screens/mode-scrolling-result.png';
 import modeShortcuts from '../assets/screens/mode-shortcuts.png';
-import { repo, version } from '../site';
+import { repo, version, faq } from '../site';
 
 // Capture modes and their default shortcuts (from the README). Modes without a default shortcut have none.
 const capture: [string, string][] = [
@@ -48,6 +48,11 @@ const facts: [string, string][] = [
 ];
 ---
 <Base
+  jsonLd={[{
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
+  }]}
   title="Shooot · Free, open-source screenshot app for Mac"
   description="Capture, annotate, hide personal info and find any capture by its text. A native macOS app. Free, MIT, nothing leaves your Mac."
 >
@@ -196,27 +201,17 @@ const facts: [string, string][] = [
       <div class="wrap faq-wrap">
         <span class="label">FAQ</span>
         <div class="faq">
-          <details>
-            <summary>Is it really free?</summary>
-            <p>Yes. MIT license, no paid tier, no account, no trial.</p>
-          </details>
-          <details>
-            <summary>Why does macOS ask for Screen Recording?</summary>
-            <p>macOS requires it for any app that reads the screen. Shooot never records video and makes no network requests.</p>
-          </details>
-          <details>
-            <summary>Why isn't it notarized?</summary>
-            <p>Notarization needs a paid Apple account. The install script and Homebrew remove the quarantine flag for you. With the zip from Releases, run:</p>
-            <pre><code>xattr -dr com.apple.quarantine /Applications/Shooot.app</code></pre>
-          </details>
-          <details>
-            <summary>Does it record video or GIFs?</summary>
-            <p>No. Shooot does screenshots only, and does them well.</p>
-          </details>
-          <details>
-            <summary>How do I update or uninstall?</summary>
-            <p>Run the install command again, or <code>brew upgrade shooot</code>. To uninstall, move the app to the Trash, or <code>brew uninstall --zap shooot</code>.</p>
-          </details>
+          {faq.map(([q, a]) => (
+            <details>
+              <summary>{q}</summary>
+              {a.includes('xattr') ? (
+                <>
+                  <p>{a.split(' With the zip')[0]} With the zip from Releases, run:</p>
+                  <pre><code>xattr -dr com.apple.quarantine /Applications/Shooot.app</code></pre>
+                </>
+              ) : <p>{a}</p>}
+            </details>
+          ))}
         </div>
       </div>
     </section>
