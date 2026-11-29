@@ -1,103 +1,167 @@
 ---
-import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import Install from '../components/Install.astro';
 import Nav from '../components/Nav.astro';
 import Footer from '../components/Footer.astro';
+import Shot from '../components/Shot.astro';
 import editor from '../assets/screens/editor.png';
 import background from '../assets/screens/background.png';
 import redact from '../assets/screens/redact.png';
 import history from '../assets/screens/history.png';
+import { repo, version } from '../site';
 
-import { repo } from '../site';
-const shots = '(max-width: 1180px) 100vw, 1180px';
-const capture = [
-  ['Area', '⇧ ⌘ 2'], ['Window', '⇧ ⌘ 6'], ['Scrolling', '⇧ ⌘ 7'], ['Text (OCR)', '⇧ ⌘ 8'],
-  ['Full screen', '⇧ ⌘ 1'], ['Previous area', '⇧ ⌘ 9'], ['All-in-one', '⌃ ⇧ ⌘ 2'], ['History', '⇧ ⌘ 0'],
+// Capture modes and their default shortcuts (from the README). Modes without a default shortcut have none.
+const capture: [string, string][] = [
+  ['Area', '⇧ ⌘ 2'], ['Window', '⇧ ⌘ 6'], ['Full screen', '⇧ ⌘ 1'], ['Scrolling', '⇧ ⌘ 7'],
+  ['Text (OCR)', '⇧ ⌘ 8'], ['Previous area', '⇧ ⌘ 9'], ['All-in-one', '⌃ ⇧ ⌘ 2'], ['History', '⇧ ⌘ 0'],
+];
+const extras = [
+  'Pixel loupe while you select',
+  'Self-timer',
+  'QR codes, read on device',
+  'Pin a capture above every window',
+  'Quick-access overlay, drag & drop anywhere',
+  'Combine captures into one',
+  'Hide desktop icons while you shoot',
+  'Pixelate, blur, spotlight, crop, rotate',
+];
+const facts: [string, string][] = [
+  ['Price', '€0'], ['License', 'MIT'], ['Network requests', '0'],
 ];
 ---
 <Base
-  title="Shooot · Screenshots for the Mac, on your Mac"
-  description="A native macOS screenshot tool: capture, annotate, redact and share. Free, open source, no cloud."
+  title="Shooot · Free, open-source screenshot app for Mac"
+  description="Capture, annotate, hide personal info and find any capture by its text. A native macOS app. Free, MIT, nothing leaves your Mac."
 >
   <Nav />
 
   <main id="main">
+    <!-- Hero: one promise, the install command, then the app, big. -->
     <section class="hero">
-      <div class="wrap">
-        <div class="hero-text">
-          <div>
-            <div class="eyebrow"><span>Free &amp; open source</span></div>
-            <h1>Capture the <em class="focus">exact</em> pixels you meant.</h1>
-          </div>
-          <div>
-            <p class="lede">Capture, annotate, redact, share. A native Mac app. <strong>Nothing leaves your Mac.</strong></p>
-            <Install />
-          </div>
+      <div class="wrap hero-text">
+        <div>
+          <p class="eyebrow">Free &amp; open-source screenshot app for macOS</p>
+          <h1>Pixel‑sharp screenshots. <em class="focus">Free</em> for good.</h1>
         </div>
-        <figure class="shot shot-hero">
-          <Image src={editor} alt="The Shooot editor: a revenue dashboard with a numbered red frame, an arrow and a label, on a blue background" widths={[800, 1400, 2400]} sizes={shots} loading="eager" fetchpriority="high" />
-        </figure>
+        <div class="hero-side">
+          <p class="lede">Capture, annotate, hide personal info, find any capture by its text. <strong>Nothing leaves your Mac.</strong></p>
+          <Install id="install-top" />
+          <p class="specs"><span>v{version}</span><span>macOS 26+</span><span>Apple silicon &amp; Intel</span><span>MIT</span></p>
+        </div>
+      </div>
+      <div class="wrap wrap-wide">
+        <Shot
+          src={editor}
+          alt="The Shooot editor: a revenue dashboard annotated with a numbered red frame, an arrow and a label, on a blue background"
+          focus={[59.8, 74.2, 17.6, 6.2]}
+          tag="Arrow · Counter · Text"
+          sizes="(max-width: 1320px) 100vw, 1320px"
+          eager
+          pan={165}
+        />
       </div>
     </section>
 
-    <section class="feature" id="annotate">
+    <!-- Privacy: the differentiator nobody else leads with. -->
+    <section class="chapter" id="redact">
       <div class="wrap">
-        <header class="feature-head">
-          <div class="label">Annotate</div>
-          <h2>Ready to post in one click.</h2>
-          <p>Arrows, text, counters, highlighter. Backgrounds sampled from your capture, exact sizes for social posts.</p>
+        <header class="chapter-head">
+          <span class="label">Redact</span>
+          <h2>Share the bug, not the&nbsp;customer.</h2>
+          <p>One click hides emails, card numbers, IBANs, phone numbers, addresses, names and tokens. Detected on your Mac.</p>
         </header>
-        <figure class="shot">
-          <Image src={background} alt="The Background tool: presets, padding, corner radius and shadow sliders above a framed dashboard" widths={[800, 1400, 2400]} sizes={shots} />
-        </figure>
+        <Shot
+          src={redact}
+          alt="A support ticket after Hide personal info: the customer's name, email, card number, IBAN, phone and address are covered with black bars"
+          focus={[33, 14.2, 13.6, 5.4]}
+          tag="1 click · on device"
+          sizes="(max-width: 1180px) 100vw, 1180px"
+          pan={165}
+        />
       </div>
     </section>
 
-    <section class="feature" id="privacy">
-      <div class="wrap">
-        <header class="feature-head">
-          <div class="label">Privacy</div>
-          <h2>Share the bug, not the customer.</h2>
-          <p>One click hides emails, card numbers, IBANs, phone numbers and addresses. Recognized on your Mac, never uploaded.</p>
+    <!-- History: screenshot bleeds off the right edge, text holds the left column. -->
+    <section class="chapter chapter-split" id="history">
+      <div class="wrap split">
+        <header class="chapter-head">
+          <span class="label">History</span>
+          <h2>Last week's capture. Still editable.</h2>
+          <p>Arrows stay arrows, text stays text. Search finds any capture by the words inside it.</p>
         </header>
-        <figure class="shot">
-          <Image src={redact} alt="A support ticket after Hide personal info: email, card number, IBAN and address covered with black bars" widths={[800, 1400, 2400]} sizes={shots} />
-        </figure>
+        <Shot
+          src={history}
+          alt="The History window: captures grouped by day, with a search field for the text inside captures"
+          focus={[73.8, 1.2, 25, 5.2]}
+          tag="Search text in captures"
+          sizes="(max-width: 960px) 100vw, 900px"
+          pan={100}
+                  />
       </div>
     </section>
 
-    <section class="feature" id="history">
+    <!-- Share: backgrounds. Mirrored layout. -->
+    <section class="chapter" id="share">
       <div class="wrap">
-        <header class="feature-head">
-          <div class="label">History</div>
-          <h2>Every capture stays editable.</h2>
-          <p>Reopen last week's screenshot and move that arrow. Search finds captures by the text inside them.</p>
+        <header class="chapter-head">
+          <span class="label">Share</span>
+          <h2>Ready to post.</h2>
+          <p>Backgrounds sampled from your capture, padding, corners, shadow, exact sizes for social posts.</p>
         </header>
-        <figure class="shot shot-narrow">
-          <Image src={history} alt="The History window: captures grouped by day with their size and capture type" widths={[800, 1400, 2000]} sizes="(max-width: 1000px) 100vw, 1000px" />
-        </figure>
+        <Shot
+          src={background}
+          alt="The Background tool: preset swatches, padding, corner radius and shadow sliders above a pricing page framed on a dark red background"
+          focus={[13.8, 12.6, 30.4, 4.8]}
+          tag="Background presets"
+          sizes="(max-width: 1180px) 100vw, 1180px"
+          pan={165}
+        />
       </div>
     </section>
 
-    <section class="feature" id="shortcuts">
+    <!-- Capture: the parity check for people coming from another tool. -->
+    <section class="chapter" id="capture">
       <div class="wrap">
-        <div class="sheet">
-          <div class="sheet-head"><h3>One shortcut per capture</h3><span class="label">Change them in Settings</span></div>
-          <dl class="keys">
+        <header class="chapter-head">
+          <span class="label">Capture</span>
+          <h2>Every way to grab the screen.</h2>
+          <p>Every shortcut is yours to change, even F19 alone. Screenshots only: no video, no GIF.</p>
+        </header>
+        <div class="spec">
+          <dl class="spec-keys">
             {capture.map(([name, combo]) => (
               <div><dt>{name}</dt><dd>{combo.split(' ').map((k) => <kbd>{k}</kbd>)}</dd></div>
             ))}
           </dl>
+          <ul class="spec-list">
+            {extras.map((e) => <li>{e}</li>)}
+          </ul>
         </div>
       </div>
     </section>
 
-    <section class="cta">
+    <!-- Proof: real facts, set like a spec plate. No invented numbers. -->
+    <section class="chapter" id="private">
+      <div class="wrap plate-wrap">
+        <div>
+          <span class="label">Private</span>
+          <h2>Nothing leaves your&nbsp;Mac.</h2>
+          <p class="chapter-line">No account, no cloud, no telemetry. Text recognition and redaction run on device, and the code is public.</p>
+          <a class="btn-line" href={repo}>Read the source on GitHub</a>
+        </div>
+        <dl class="facts">
+          {facts.map(([k, v]) => (
+            <div><dt>{k}</dt><dd>{v}</dd></div>
+          ))}
+        </dl>
+      </div>
+    </section>
+
+    <section class="cta" id="install">
       <div class="wrap cta-grid">
         <div>
-          <div class="label">Install</div>
-          <h2>In your menu bar in ten seconds.</h2>
+          <span class="label">Install · v{version}</span>
+          <h2>In your menu bar in ten&nbsp;seconds.</h2>
         </div>
         <div>
           <Install />
@@ -108,8 +172,12 @@ const capture = [
 
     <section class="section" id="faq">
       <div class="wrap faq-wrap">
-        <div class="label">FAQ</div>
+        <span class="label">FAQ</span>
         <div class="faq">
+          <details>
+            <summary>Is it really free?</summary>
+            <p>Yes. MIT license, no paid tier, no account, no trial.</p>
+          </details>
           <details>
             <summary>Why does macOS ask for Screen Recording?</summary>
             <p>macOS requires it for any app that reads the screen. Shooot never records video and makes no network requests.</p>
@@ -118,6 +186,10 @@ const capture = [
             <summary>Why isn't it notarized?</summary>
             <p>Notarization needs a paid Apple account. The install script and Homebrew remove the quarantine flag for you. With the zip from Releases, run:</p>
             <pre><code>xattr -dr com.apple.quarantine /Applications/Shooot.app</code></pre>
+          </details>
+          <details>
+            <summary>Does it record video or GIFs?</summary>
+            <p>No. Shooot does screenshots only, and does them well.</p>
           </details>
           <details>
             <summary>How do I update or uninstall?</summary>

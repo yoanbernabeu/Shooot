@@ -1,15 +1,25 @@
 ---
 // Install command with Terminal / Homebrew tabs and a copy button.
+import { repo } from '../site';
+
+interface Props { id?: string }
+const { id } = Astro.props;
 const curl = 'curl -fsSL https://raw.githubusercontent.com/yoanbernabeu/Shooot/main/scripts/install.sh | bash';
 const brew = 'brew install yoanbernabeu/tap/shooot';
 ---
-<div class="install" data-install>
-  <div class="tabs" role="tablist" aria-label="Install method">
-    <button class="tab" role="tab" type="button" aria-selected="true" data-cmd={curl}>Terminal</button>
-    <button class="tab" role="tab" type="button" aria-selected="false" data-cmd={brew}>Homebrew</button>
+<div class="install-block" id={id}>
+  <div class="install" data-install>
+    <div class="tabs" role="tablist" aria-label="Install method">
+      <button class="tab" role="tab" type="button" aria-selected="true" data-cmd={curl}>Terminal</button>
+      <button class="tab" role="tab" type="button" aria-selected="false" data-cmd={brew}>Homebrew</button>
+    </div>
+    <div class="cmd">
+      <code data-cmd-text>{curl}</code>
+      <button class="copy" type="button" data-copy>Copy</button>
+    </div>
   </div>
-  <div class="cmd">
-    <code data-cmd-text>{curl}</code>
-    <button class="copy" type="button" data-copy>Copy</button>
-  </div>
+  <p class="install-note">
+    Not notarized by Apple: both methods clear the quarantine flag for you.{' '}
+    <a href={`${repo}/blob/main/scripts/install.sh`}>Read the script</a>.
+  </p>
 </div>

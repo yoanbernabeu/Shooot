@@ -1,0 +1,42 @@
+---
+// A real app screenshot with an AF focus bracket locked on the one detail that matters.
+// `focus` is in percent of the image: [left, top, width, height].
+// On narrow screens the frame becomes a horizontal pan, opened on the focus point.
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+
+interface Props {
+  src: ImageMetadata;
+  alt: string;
+  focus: [number, number, number, number];
+  tag: string;
+  sizes: string;
+  eager?: boolean;
+  /** Width of the image on phones, relative to the frame (pan when > 100). */
+  pan?: number;
+  class?: string;
+}
+const { src, alt, focus, tag, sizes, eager = false, pan = 170, class: cls = '' } = Astro.props;
+const [x, y, w, h] = focus;
+// Put the tag under the bracket, or above it when the bracket sits low in the image.
+const tagBelow = y + h < 82;
+// Anchor the tag to the bracket's right edge when the bracket sits in the right half.
+const tagEnd = x + w / 2 > 55;
+---
+<figure class:list={['shot', { 'shot-pans': pan > 100 }, cls]}>
+  <div class="shot-frame" data-pan data-fx={x + w / 2}>
+    <div class="shot-inner" style={`--pan:${pan}%`}>
+      <Image
+        src={src}
+        alt={alt}
+        widths={[800, 1400, 2000, 2600].filter((v) => v <= src.width)}
+        sizes={sizes}
+        loading={eager ? 'eager' : 'lazy'}
+        fetchpriority={eager ? 'high' : 'auto'}
+      />
+      <div class="af" style={`left:${x}%;top:${y}%;width:${w}%;height:${h}%`} data-af aria-hidden="true">
+        <span class:list={['af-tag', { 'af-tag-above': !tagBelow, 'af-tag-end': tagEnd }]}>{tag}</span>
+      </div>
+    </div>
+  </div>
+</figure>
