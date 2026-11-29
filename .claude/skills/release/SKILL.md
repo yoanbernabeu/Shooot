@@ -1,6 +1,6 @@
 ---
 name: release
-description: Bump Shooot's version, update CHANGELOG.md, commit, tag, push and publish the GitHub release that triggers the signed build and the Homebrew update. Use when the user asks to release, ship a version, or bump the version.
+description: Bump Shooot's version, update CHANGELOG.md and ROADMAP.md, commit, tag, push and publish the GitHub release that triggers the signed build and the Homebrew update. Use when the user asks to release, ship a version, or bump the version.
 user-invocable: true
 allowed-tools: Read, Edit, Bash, AskUserQuestion
 ---
@@ -12,6 +12,8 @@ The version lives in **two places** that must stay in sync:
 1. `project.yml` — `MARKETING_VERSION: "X.Y.Z"`.
 2. `CHANGELOG.md` — one `## X.Y.Z — YYYY-MM-DD` section per version, newest first.
    The site page `/changelog` is built from this file, and the GitHub release notes come from it.
+
+`ROADMAP.md` lists what's planned; shipped items leave it at release time.
 
 Publishing a GitHub release runs `.github/workflows/release.yml`: tests, signed universal build,
 zip attached to the release, Homebrew tap updated. Pushing `CHANGELOG.md` to main redeploys the site.
@@ -39,6 +41,12 @@ Add a section at the top of `CHANGELOG.md`, under the intro paragraph:
 
 Leave out CI, refactors and internal changes that users don't notice. Use today's date.
 
+### 2b. Update the roadmap
+
+Open `ROADMAP.md`. Remove every item this release ships (fully shipped only; if partly done, reword it
+to what remains). If a section ends up empty, keep its heading with `- Nothing yet.` Never name
+competitors in the roadmap. Show the user what was removed.
+
 ### 3. Bump project.yml
 
 Set `MARKETING_VERSION: "X.Y.Z"`. Leave `CURRENT_PROJECT_VERSION` alone (CI sets the build number).
@@ -55,7 +63,7 @@ Follow the `commit-message` skill (no AI mention, no Co-Authored-By line). Commi
 on its own first if it is not committed yet, then:
 
 ```sh
-git add CHANGELOG.md project.yml
+git add CHANGELOG.md ROADMAP.md project.yml
 git commit -m "chore: release vX.Y.Z"
 git tag vX.Y.Z
 git push origin main
