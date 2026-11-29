@@ -6,7 +6,7 @@ import SwiftUI
 // MARK: - Tools
 
 enum Tool: String, CaseIterable, Identifiable {
-    case select, arrow, rectangle, ellipse, line, text, highlighter, pen, counter, redact, spotlight, crop, background
+    case select, arrow, rectangle, ellipse, line, text, highlighter, pen, counter, redact, spotlight, erase, crop, background
 
     var id: String { rawValue }
 
@@ -15,7 +15,7 @@ enum Tool: String, CaseIterable, Identifiable {
         [.select],
         [.arrow, .rectangle, .ellipse, .line],
         [.text, .highlighter, .pen, .counter],
-        [.redact, .spotlight],
+        [.redact, .spotlight, .erase],
         [.crop, .background],
     ]
 
@@ -32,6 +32,7 @@ enum Tool: String, CaseIterable, Identifiable {
         case .counter: "1.circle"
         case .redact: "checkerboard.rectangle"
         case .spotlight: "circle.dashed.inset.filled"
+        case .erase: "eraser"
         case .crop: "crop"
         case .background: "photo.on.rectangle"
         }
@@ -50,6 +51,7 @@ enum Tool: String, CaseIterable, Identifiable {
         case .counter: "Counter"
         case .redact: "Redact"
         case .spotlight: "Spotlight"
+        case .erase: "Erase"
         case .crop: "Crop"
         case .background: "Background"
         }
@@ -69,6 +71,7 @@ enum Tool: String, CaseIterable, Identifiable {
         case .counter: "n"
         case .redact: "b"
         case .spotlight: "s"
+        case .erase: "e"
         case .crop: "c"
         case .background: "g"
         }
@@ -76,13 +79,13 @@ enum Tool: String, CaseIterable, Identifiable {
 
     var usesStyle: Bool {
         switch self {
-        case .select, .redact, .spotlight, .crop, .background: false
+        case .select, .redact, .spotlight, .erase, .crop, .background: false
         default: true
         }
     }
 
-    /// Drawing tools restored on next open (not crop or background).
-    var isRemembered: Bool { self != .crop && self != .background }
+    /// Drawing tools restored on next open (not crop, background or the eraser).
+    var isRemembered: Bool { self != .crop && self != .background && self != .erase }
 }
 
 // MARK: - Style
@@ -298,8 +301,13 @@ final class AnnotationDocument {
     }
     let scale: CGFloat
     var size: CGSize { CGSize(width: CGFloat(image.width) / scale, height: CGFloat(image.height) / scale) }
-    /// The image was rotated or flipped: the stored original must be rewritten.
+    /// The image was replaced (rotated, flipped, erased, background removed): the stored image must be rewritten.
     private(set) var imageTransformed = false
+    /// The pixels differ from the capture (eraser, background removal): they are stored as an
+    /// edited base next to the untouched original.
+    private(set) var baseEdited = false
+    /// The background was removed: the image is a cut-out subject on transparency.
+    private(set) var subjectIsolated = false
     /// Pixelated and blurred versions of the image, computed only if a redaction uses them.
     @ObservationIgnored private var pixelatedCache: CGImage??
     @ObservationIgnored private var blurredCache: CGImage??
@@ -365,6 +373,7 @@ final class AnnotationDocument {
         didSet {
             guard tool != oldValue else { return }
             selectedID = nil
+            if oldValue == .erase, retouchActivity == nil { eraseStroke = nil }
             if tool.isRemembered { Preferences.shared.lastTool = tool }
             // The Background tool applies the last used background, without counting as a change:
             // as long as the user doesn't touch it, nothing is saved.
@@ -393,6 +402,15 @@ final class AnnotationDocument {
     var redactionMode: RedactionMode = .solid {
         didSet { Preferences.shared.lastRedaction = redactionMode }
     }
+    /// Eraser stroke being painted (image points); stays visible while the fill is computed.
+    var eraseStroke: [CGPoint]?
+    /// Eraser brush diameter, in image points.
+    var eraseBrushSize: CGFloat = 24 {
+        didSet { Preferences.shared.eraseBrushSize = eraseBrushSize }
+    }
+    static let eraseBrushRange: ClosedRange<CGFloat> = 4...160
+    /// Pixel edit running in the background (copy / done wait for it to finish).
+    var retouchActivity: RetouchActivity?
 
     private struct Snapshot {
         let annotations: [Annotation]
@@ -401,6 +419,8 @@ final class AnnotationDocument {
         let appliedStyleID: UUID?
         let style: AnnotationStyle
         let image: CGImage
+        let baseEdited: Bool
+        let subjectIsolated: Bool
     }
     private var undoStack: [Snapshot] = []
     private var redoStack: [Snapshot] = []
@@ -412,6 +432,8 @@ final class AnnotationDocument {
         self.cropRect = project?.cropRect
         self.background = project?.background
         self.appliedStyleID = project?.styleID
+        self.baseEdited = project?.editedBase == true
+        self.subjectIsolated = project?.subjectIsolated == true
         let preferences = Preferences.shared
         self.style = preferences.lastAnnotationStyle ?? AnnotationStyle(color: preferences.lastColor, width: preferences.lastWidth)
         // Capture styled by a saved style: also take its annotation style.
@@ -420,6 +442,7 @@ final class AnnotationDocument {
             self.style = annotation
         }
         self.redactionMode = preferences.lastRedaction
+        self.eraseBrushSize = min(max(preferences.eraseBrushSize, Self.eraseBrushRange.lowerBound), Self.eraseBrushRange.upperBound)
         self.tool = preferences.lastTool
     }
 
@@ -490,7 +513,8 @@ final class AnnotationDocument {
     }
 
     private var snapshot: Snapshot {
-        Snapshot(annotations: annotations, cropRect: cropRect, background: background, appliedStyleID: appliedStyleID, style: style, image: image)
+        Snapshot(annotations: annotations, cropRect: cropRect, background: background, appliedStyleID: appliedStyleID, style: style, image: image,
+                 baseEdited: baseEdited, subjectIsolated: subjectIsolated)
     }
 
     private func restore(_ snapshot: Snapshot) {
@@ -503,6 +527,8 @@ final class AnnotationDocument {
             image = snapshot.image
             imageTransformed = true
         }
+        baseEdited = snapshot.baseEdited
+        subjectIsolated = snapshot.subjectIsolated
         if let selectedID, !annotations.contains(where: { $0.id == selectedID }) {
             self.selectedID = nil
         }
@@ -670,6 +696,47 @@ final class AnnotationDocument {
         cropRect = nil
     }
 
+    // MARK: Retouching (pixel edits)
+
+    /// Fills the brushed area with its surroundings. The stroke is in image points.
+    func erase(stroke: [CGPoint], diameter: CGFloat) async {
+        guard retouchActivity == nil, !stroke.isEmpty else { eraseStroke = nil; return }
+        let source = image
+        let scale = self.scale
+        retouchActivity = .erasing
+        let result = await Task.detached(priority: .userInitiated) { () -> CGImage? in
+            let mask = RetouchMask.stroke(stroke, diameter: diameter, scale: scale, width: source.width, height: source.height)
+            return Inpainter.inpaint(source, mask: mask)
+        }.value
+        retouchActivity = nil
+        eraseStroke = nil
+        // Undone or rotated in the meantime: the result no longer matches the image.
+        guard let result, result !== source, image === source else { return }
+        replaceImage(with: result, isolatingSubject: subjectIsolated)
+    }
+
+    /// Isolates the main subject and makes the rest transparent.
+    /// Returns false if no subject was found (nothing changes).
+    func removeBackground() async -> Bool {
+        guard retouchActivity == nil else { return true }
+        let source = image
+        retouchActivity = .removingBackground
+        let result = await Task.detached(priority: .userInitiated) { SubjectIsolation.isolate(source) }.value
+        retouchActivity = nil
+        guard let result else { return false }
+        if image === source { replaceImage(with: result, isolatingSubject: true) }
+        return true
+    }
+
+    private func replaceImage(with result: CGImage, isolatingSubject: Bool) {
+        commitPendingEdits()
+        checkpoint()
+        image = result
+        imageTransformed = true
+        baseEdited = true
+        subjectIsolated = isolatingSubject
+    }
+
     // MARK: Export
 
     /// Final full-resolution image: cropped, annotated, with its background if any.
@@ -713,6 +780,10 @@ final class AnnotationDocument {
             let sampled = background.preset == .auto ? sampledEdgeColor : nil
             BackgroundRenderer.drawFill(background, sampled: sampled, backdrop: background.preset == .blurred ? blurredBackdrop : nil,
                                         in: CGRect(origin: .zero, size: layout.canvas), context: context)
+            if subjectIsolated {
+                drawCutout(in: context, frame: contentFrame, radius: radius, background: background, includeDraft: includeDraft, hiding: hiddenID)
+                return
+            }
             BackgroundRenderer.drawShadow(for: contentFrame, radius: radius, intensity: background.shadow, darkBackground: !background.isLight(sampled: sampled), context: context)
             context.saveGState()
             context.addPath(CGPath(roundedRect: contentFrame, cornerWidth: radius, cornerHeight: radius, transform: nil))
@@ -737,6 +808,35 @@ final class AnnotationDocument {
         }
     }
 
+    /// Cut-out subject on a background: the shadow follows the subject's outline, not a rectangle.
+    private func drawCutout(in context: CGContext, frame: CGRect, radius: CGFloat, background: BackgroundStyle,
+                            includeDraft: Bool, hiding hiddenID: UUID?) {
+        let content = contentRect
+        let clip = CGPath(roundedRect: frame, cornerWidth: radius, cornerHeight: radius, transform: nil)
+        func enterContent() {
+            context.addPath(clip)
+            context.clip()
+            context.translateBy(x: frame.minX - content.minX, y: frame.minY - content.minY)
+        }
+        if background.shadow > 0 {
+            let intensity = background.shadow
+            context.saveGState()
+            context.setShadow(offset: CGSize(width: 0, height: -10 * intensity), blur: 30 * intensity,
+                              color: NSColor.black.withAlphaComponent(0.45 * intensity).cgColor)
+            context.beginTransparencyLayer(auxiliaryInfo: nil)
+            context.saveGState()
+            enterContent()
+            AnnotationRenderer.drawImage(image, in: bounds, context: context)
+            context.restoreGState()
+            context.endTransparencyLayer()
+            context.restoreGState()
+        }
+        context.saveGState()
+        enterContent()
+        AnnotationRenderer.draw(self, in: context, includeDraft: includeDraft, hiding: hiddenID, drawsImage: background.shadow <= 0)
+        context.restoreGState()
+    }
+
     private static func makeBlurred(_ image: CGImage, scale: CGFloat) -> CGImage? {
         let input = CIImage(cgImage: image)
         let filter = CIFilter.gaussianBlur()
@@ -754,6 +854,18 @@ final class AnnotationDocument {
         filter.center = .zero
         guard let output = filter.outputImage?.cropped(to: input.extent) else { return nil }
         return ciContext.createCGImage(output, from: input.extent)
+    }
+}
+
+/// Pixel edit in progress.
+enum RetouchActivity {
+    case erasing, removingBackground
+
+    var label: LocalizedStringKey {
+        switch self {
+        case .erasing: "Erasing…"
+        case .removingBackground: "Removing background…"
+        }
     }
 }
 

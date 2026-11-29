@@ -3,8 +3,9 @@ import AppKit
 /// Draws the image and its annotations into a context in points, origin at top left.
 /// The same code serves the screen and the export: the exported render matches the preview.
 enum AnnotationRenderer {
-    static func draw(_ document: AnnotationDocument, in context: CGContext, includeDraft: Bool, hiding hiddenID: UUID? = nil) {
-        drawImage(document.image, in: document.bounds, context: context)
+    /// `drawsImage: false`: the image was already drawn (cut-out subject with its shadow).
+    static func draw(_ document: AnnotationDocument, in context: CGContext, includeDraft: Bool, hiding hiddenID: UUID? = nil, drawsImage: Bool = true) {
+        if drawsImage { drawImage(document.image, in: document.bounds, context: context) }
 
         var all = document.annotations
         if includeDraft, let draft = document.draft { all.append(draft) }

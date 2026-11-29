@@ -7,7 +7,12 @@ enum CaptureKind: String, Codable {
 }
 
 /// A capture's project: the original image stays untouched, everything else is editable.
+///
+/// Version 2 adds pixel edits (eraser, background removal): the edited image is stored as
+/// `edited.png` next to `original.png`, which is never rewritten for them. Version 1 projects
+/// have neither key and open as before.
 struct CaptureProject: Codable {
+    static let currentVersion = 2
     var version = 1
     var id: UUID
     var createdAt: Date
@@ -26,8 +31,14 @@ struct CaptureProject: Codable {
     var pending: Bool?
     /// Saved style applied to this capture (for "Update" in the editor).
     var styleID: UUID?
+    /// The editor works on `edited.png` (pixel edits), not on `original.png`.
+    var editedBase: Bool?
+    /// The background was removed: the edited image is a subject on transparency.
+    var subjectIsolated: Bool?
 
-    var isEdited: Bool { !annotations.isEmpty || cropRect != nil || (background != nil && autoStyled != true) }
+    var isEdited: Bool {
+        !annotations.isEmpty || cropRect != nil || (background != nil && autoStyled != true) || editedBase == true
+    }
 }
 
 /// Lightweight history entry (without the image).
@@ -43,7 +54,7 @@ struct CaptureItem: Identifiable, Hashable {
 }
 
 /// Capture library: `~/Library/Application Support/Shooot/Library/<id>.shooot/`
-/// containing `original.png`, `project.json` and `preview.png`.
+/// containing `original.png`, `project.json`, `preview.png` and, after pixel edits, `edited.png`.
 @Observable
 final class CaptureStore {
     static let shared = CaptureStore()
@@ -54,6 +65,8 @@ final class CaptureStore {
     @ObservationIgnored private let thumbnails = NSCache<NSString, NSImage>()
     /// Images whose write to disk has not finished.
     @ObservationIgnored private var pendingOriginals: [UUID: CGImage] = [:]
+    /// Edited images (eraser, background removal) whose write to disk has not finished.
+    @ObservationIgnored private var pendingEdited: [UUID: CGImage] = [:]
     /// Removed captures, still recoverable (undo) before permanent deletion.
     @ObservationIgnored private var indexTasks: [UUID: Task<Void, Never>] = [:]
     /// Disk writes, chained per capture (write order is guaranteed).
@@ -119,6 +132,7 @@ final class CaptureStore {
     private func originalURL(_ id: UUID) -> URL { bundle(id).appendingPathComponent("original.png") }
     private func projectURL(_ id: UUID) -> URL { bundle(id).appendingPathComponent("project.json") }
     private func previewURL(_ id: UUID) -> URL { bundle(id).appendingPathComponent("preview.png") }
+    private func editedURL(_ id: UUID) -> URL { bundle(id).appendingPathComponent("edited.png") }
 
     // MARK: - Reading
 
@@ -134,7 +148,8 @@ final class CaptureStore {
                 try? FileManager.default.removeItem(at: url)
                 return nil
             }
-            return item(from: project, pointSize: imageSize(at: url.appendingPathComponent("original.png"), scale: project.scale))
+            let image = url.appendingPathComponent(project.editedBase == true ? "edited.png" : "original.png")
+            return item(from: project, pointSize: imageSize(at: image, scale: project.scale))
         }
         .sorted { $0.createdAt > $1.createdAt }
     }
@@ -190,6 +205,17 @@ final class CaptureStore {
         return CGImageSourceCreateImageAtIndex(source, 0, nil)
     }
 
+    /// The image the editor works on: the edited image after pixel edits, otherwise the original.
+    func base(_ id: UUID) -> CGImage? {
+        guard project(id)?.editedBase == true else { return original(id) }
+        if let pending = pendingEdited[id] { return pending }
+        if let source = CGImageSourceCreateWithURL(editedURL(id) as CFURL, nil),
+           let image = CGImageSourceCreateImageAtIndex(source, 0, nil) {
+            return image
+        }
+        return original(id)
+    }
+
     func thumbnail(for item: CaptureItem) -> NSImage? {
         let key = "\(item.id.uuidString)-\(item.revision)" as NSString
         if let cached = thumbnails.object(forKey: key) { return cached }
@@ -242,6 +268,7 @@ final class CaptureStore {
         writeTasks[id] = nil
         writeGeneration[id] = nil
         pendingOriginals[id] = nil
+        pendingEdited[id] = nil
         // Removed during the write: finish the cleanup (unless the capture is awaiting confirmation).
         if !items.contains(where: { $0.id == id }) && trashed[id] == nil && project(id)?.pending != true {
             try? FileManager.default.removeItem(at: bundle(id))
@@ -263,24 +290,51 @@ final class CaptureStore {
         // Redactions: applied to the stored image (the unredacted original is gone)
         // and the recognized text is re-read from the redacted image.
         let hasRedactions = document.annotations.contains { if case .redaction = $0.kind { return true } else { return false } }
+        let editedURL = editedURL(id)
         if hasRedactions, Preferences.shared.bakeRedactions, let baked = document.bakedRedactionsImage() {
             project.annotations.removeAll { if case .redaction = $0.kind { return true } else { return false } }
             pendingOriginals[id] = baked
             let originalURL = originalURL(id)
             let scale = project.scale
+            // Privacy wins over keeping the original: with pixel edits, the redacted edited image
+            // replaces the original too, otherwise the readable original would survive.
+            let dropEdited = project.editedBase == true
+            project.editedBase = nil
+            pendingEdited[id] = nil
             // After the initial write: the unredacted original can never come back.
-            enqueueWrite(id) { try? PNGFile.write(baked, scale: scale, to: originalURL) }
+            enqueueWrite(id) {
+                try? PNGFile.write(baked, scale: scale, to: originalURL)
+                if dropEdited { try? FileManager.default.removeItem(at: editedURL) }
+            }
+        } else if document.baseEdited {
+            // Pixel edits: written next to the original, which stays as captured.
+            if document.imageTransformed || project.editedBase != true {
+                let image = document.image
+                pendingEdited[id] = image
+                let scale = project.scale
+                enqueueWrite(id) { try? PNGFile.write(image, scale: scale, to: editedURL) }
+            }
+            project.editedBase = true
+            project.version = max(project.version, CaptureProject.currentVersion)
         } else if document.imageTransformed {
             // Rotated or flipped image: it becomes the original (annotations are already adjusted to it).
             let image = document.image
             pendingOriginals[id] = image
             let originalURL = originalURL(id)
             let scale = project.scale
-            enqueueWrite(id) { try? PNGFile.write(image, scale: scale, to: originalURL) }
+            let dropEdited = project.editedBase == true
+            project.editedBase = nil
+            pendingEdited[id] = nil
+            enqueueWrite(id) {
+                try? PNGFile.write(image, scale: scale, to: originalURL)
+                if dropEdited { try? FileManager.default.removeItem(at: editedURL) }
+            }
         }
+        project.subjectIsolated = document.subjectIsolated ? true : nil
         // Text re-read from the final image: after a redaction, or on the first confirmation
         // of an "annotate before sharing" capture (never indexed before).
-        if let rendered, hasRedactions || project.recognizedText == nil {
+        let pixelsEdited = document.baseEdited && document.imageTransformed
+        if let rendered, hasRedactions || pixelsEdited || project.recognizedText == nil {
             project.recognizedText = nil
             if Preferences.shared.recognizeText { indexText(of: rendered, for: id) }
         }
@@ -310,7 +364,7 @@ final class CaptureStore {
             items[index].isEdited = project.isEdited
             items[index].pointSize = document.size
             items[index].exportURL = Self.resolveExport(project)
-            if hasRedactions { items[index].recognizedText = project.recognizedText }
+            if hasRedactions || pixelsEdited { items[index].recognizedText = project.recognizedText }
         }
     }
 
@@ -326,7 +380,7 @@ final class CaptureStore {
             self?.trashed[id] = nil
             self?.latestProjects[id] = nil
             self?.indexTasks[id]?.cancel()
-            if self?.pendingOriginals[id] == nil {
+            if self?.pendingOriginals[id] == nil, self?.pendingEdited[id] == nil {
                 try? FileManager.default.removeItem(at: self?.bundle(id) ?? URL(fileURLWithPath: "/dev/null"))
             }
         }

@@ -149,7 +149,9 @@ nonisolated enum ExportWriter {
     }
 
     static func write(_ image: CGImage, scale: CGFloat, format: ExportFormat, standardSize: Bool, fixedWidth: Int = 0, to url: URL) throws {
-        let (output, dpiScale) = resize(image, scale: scale, standardSize: standardSize, maxWidth: fixedWidth)
+        var (output, dpiScale) = resize(image, scale: scale, standardSize: standardSize, maxWidth: fixedWidth)
+        // JPEG has no transparency: flatten onto white rather than letting it turn black.
+        if format == .jpeg, let flat = flattened(output) { output = flat }
         let type = format == .png ? UTType.png : UTType.jpeg
         guard let destination = CGImageDestinationCreateWithURL(url as CFURL, type.identifier as CFString, 1, nil) else {
             throw CocoaError(.fileWriteUnknown)
@@ -158,6 +160,25 @@ nonisolated enum ExportWriter {
         if format == .jpeg { properties[kCGImageDestinationLossyCompressionQuality] = 0.9 }
         CGImageDestinationAddImage(destination, output, properties as CFDictionary)
         guard CGImageDestinationFinalize(destination) else { throw CocoaError(.fileWriteUnknown) }
+    }
+
+    /// The image composited onto white, or nil if it has no alpha channel.
+    static func flattened(_ image: CGImage) -> CGImage? {
+        switch image.alphaInfo {
+        case .none, .noneSkipFirst, .noneSkipLast: return nil
+        default: break
+        }
+        let sRGB = CGColorSpace(name: CGColorSpace.sRGB)!
+        let space = image.colorSpace?.model == .rgb ? image.colorSpace! : sRGB
+        guard let context = CGContext(
+            data: nil, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: 0,
+            space: space, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
+        ) else { return nil }
+        let rect = CGRect(x: 0, y: 0, width: image.width, height: image.height)
+        context.setFillColor(CGColor(gray: 1, alpha: 1))
+        context.fill(rect)
+        context.draw(image, in: rect)
+        return context.makeImage()
     }
 }
 

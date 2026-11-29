@@ -73,6 +73,8 @@ final class Preferences {
     var lastColor: AnnotationColor { didSet { defaults.set(lastColor.rawValue, forKey: "lastColor") } }
     var lastWidth: StrokeWidth { didSet { defaults.set(lastWidth.rawValue, forKey: "lastWidth") } }
     var lastRedaction: RedactionMode { didSet { defaults.set(lastRedaction.rawValue, forKey: "lastRedaction") } }
+    /// Eraser brush diameter, in points.
+    var eraseBrushSize: CGFloat { didSet { defaults.set(Double(eraseBrushSize), forKey: "eraseBrushSize") } }
     /// Last full annotation style (custom color, text size, badge…).
     var lastAnnotationStyle: AnnotationStyle? {
         didSet { defaults.set(try? JSONEncoder().encode(lastAnnotationStyle), forKey: "lastAnnotationStyle") }
@@ -158,6 +160,7 @@ final class Preferences {
         lastColor = defaults.string(forKey: "lastColor").flatMap(AnnotationColor.init) ?? .red
         lastWidth = StrokeWidth(rawValue: defaults.integer(forKey: "lastWidth")) ?? .medium
         lastRedaction = defaults.string(forKey: "lastRedaction").flatMap(RedactionMode.init) ?? .solid
+        eraseBrushSize = defaults.object(forKey: "eraseBrushSize") == nil ? 24 : CGFloat(defaults.double(forKey: "eraseBrushSize"))
         defaultStyleID = defaults.string(forKey: "defaultStyleID").flatMap(UUID.init)
         applyDefaultStyle = defaults.bool(forKey: "applyDefaultStyle")
         exportWidth = defaults.integer(forKey: "exportWidth")

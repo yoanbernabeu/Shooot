@@ -21,6 +21,8 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
     private var movingID: UUID?
     private var didCheckpointMove = false
     private var textField: NSTextField?
+    /// Mouse position in the view, for the eraser's brush circle.
+    private var hoverPoint: CGPoint?
 
     init(document: AnnotationDocument) {
         self.document = document
@@ -49,10 +51,16 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
             _ = document.zoom
             _ = document.pan
             _ = document.image
+            _ = document.eraseStroke
+            _ = document.eraseBrushSize
+            _ = document.retouchActivity
+            _ = document.subjectIsolated
         } onChange: { [weak self] in
             Task { @MainActor [weak self] in
-                self?.needsDisplay = true
-                self?.observeDocument()
+                guard let self else { return }
+                self.needsDisplay = true
+                self.window?.invalidateCursorRects(for: self)
+                self.observeDocument()
             }
         }
     }
@@ -157,6 +165,47 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         commitText()
     }
 
+    // MARK: - Eraser cursor
+
+    /// Area where the canvas, not the chrome, is under the mouse.
+    private var editableArea: CGRect {
+        let available = CGRect(
+            x: chromeInsets.left, y: chromeInsets.top,
+            width: max(1, bounds.width - chromeInsets.left - chromeInsets.right),
+            height: max(1, bounds.height - chromeInsets.top - chromeInsets.bottom)
+        )
+        return geometry.rect.intersection(available)
+    }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        trackingAreas.forEach(removeTrackingArea)
+        addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseMoved, .mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect], owner: self))
+    }
+
+    override func resetCursorRects() {
+        guard document.tool == .erase else { return }
+        let area = editableArea
+        if !area.isEmpty { addCursorRect(area, cursor: .crosshair) }
+    }
+
+    override func mouseMoved(with event: NSEvent) {
+        updateHover(event)
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        if hoverPoint != nil { hoverPoint = nil; needsDisplay = true }
+    }
+
+    private func updateHover(_ event: NSEvent) {
+        guard document.tool == .erase else {
+            if hoverPoint != nil { hoverPoint = nil; needsDisplay = true }
+            return
+        }
+        hoverPoint = convert(event.locationInWindow, from: nil)
+        needsDisplay = true
+    }
+
     // MARK: - Rendering
 
     override func draw(_ dirtyRect: NSRect) {
@@ -182,6 +231,11 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         context.fill(rect)
         context.restoreGState()
 
+        // Cut-out subject without a background: transparency shown as a subtle graphite checkerboard.
+        if document.subjectIsolated, document.background == nil || !showsComposition {
+            drawCheckerboard(in: rect, context: context)
+        }
+
         context.saveGState()
         context.clip(to: rect)
         context.translateBy(x: rect.minX, y: rect.minY)
@@ -195,12 +249,69 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
             drawSelection(in: context, scale: s)
             drawCrop(in: context, scale: s)
         }
+        if showsComposition { drawEraseStroke(in: context) }
         context.restoreGState()
+        drawBrushCursor(in: context, scale: s)
 
         // Light hairline: separates the canvas from the background, even for a dark capture.
         context.setStrokeColor(NSColor.white.withAlphaComponent(0.1).cgColor)
         context.setLineWidth(1)
         context.stroke(rect.insetBy(dx: -0.5, dy: -0.5))
+    }
+
+    private func drawCheckerboard(in rect: CGRect, context: CGContext) {
+        let square: CGFloat = 8
+        context.saveGState()
+        context.clip(to: rect)
+        context.setFillColor(NSColor(white: 0.17, alpha: 1).cgColor)
+        context.fill(rect)
+        context.setFillColor(NSColor(white: 0.22, alpha: 1).cgColor)
+        let columns = Int((rect.width / square).rounded(.up)), rows = Int((rect.height / square).rounded(.up))
+        for row in 0..<rows {
+            for column in 0..<columns where (row + column) % 2 == 0 {
+                context.fill(CGRect(x: rect.minX + CGFloat(column) * square, y: rect.minY + CGFloat(row) * square, width: square, height: square))
+            }
+        }
+        context.restoreGState()
+    }
+
+    /// Area being erased: a translucent signal-yellow mask, flat (overlaps don't darken).
+    /// The context is in image points, origin at the canvas corner.
+    private func drawEraseStroke(in context: CGContext) {
+        guard let stroke = document.eraseStroke, let first = stroke.first else { return }
+        let diameter = document.eraseBrushSize
+        context.saveGState()
+        context.setAlpha(document.retouchActivity == .erasing ? 0.28 : 0.42)
+        context.beginTransparencyLayer(auxiliaryInfo: nil)
+        context.setFillColor(Theme.signalNS.cgColor)
+        context.setStrokeColor(Theme.signalNS.cgColor)
+        context.setLineWidth(diameter)
+        context.setLineCap(.round)
+        context.setLineJoin(.round)
+        if stroke.count == 1 {
+            context.fillEllipse(in: CGRect(x: first.x - diameter / 2, y: first.y - diameter / 2, width: diameter, height: diameter))
+        } else {
+            context.move(to: first)
+            for point in stroke.dropFirst() { context.addLine(to: point) }
+            context.strokePath()
+        }
+        context.endTransparencyLayer()
+        context.restoreGState()
+    }
+
+    /// Brush outline under the mouse, sized like the stroke it will paint.
+    private func drawBrushCursor(in context: CGContext, scale s: CGFloat) {
+        guard document.tool == .erase, let p = hoverPoint, editableArea.contains(p) else { return }
+        let radius = max(2, document.eraseBrushSize * s / 2)
+        let circle = CGRect(x: p.x - radius, y: p.y - radius, width: radius * 2, height: radius * 2)
+        context.saveGState()
+        context.setLineWidth(2.5)
+        context.setStrokeColor(NSColor.black.withAlphaComponent(0.45).cgColor)
+        context.strokeEllipse(in: circle)
+        context.setLineWidth(1)
+        context.setStrokeColor(NSColor.white.withAlphaComponent(0.95).cgColor)
+        context.strokeEllipse(in: circle)
+        context.restoreGState()
     }
 
     private func drawSelection(in context: CGContext, scale s: CGFloat) {
@@ -348,6 +459,11 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
             document.draftCrop = CGRect(origin: p, size: .zero)
         case .background:
             break
+        case .erase:
+            // One fill at a time: the next stroke starts once the previous one has landed.
+            guard document.retouchActivity == nil else { dragStart = nil; return }
+            document.selectedID = nil
+            document.eraseStroke = [p]
         default:
             // Clicking an existing annotation selects and moves it,
             // whatever the tool: no need to go back to selection.
@@ -381,6 +497,7 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         let p = imagePoint(event)
         let constrained = event.modifierFlags.contains(.shift)
         defer { lastPoint = p }
+        updateHover(event)
 
         if let resizing {
             if !didCheckpointMove { document.checkpoint(); didCheckpointMove = true }
@@ -411,6 +528,11 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
             document.draft = draft
         case .crop:
             document.draftCrop = CGRect(from: start, to: p, square: constrained).intersection(document.bounds)
+        case .erase:
+            guard var stroke = document.eraseStroke, let last = stroke.last else { return }
+            // Shift: straight line from the start of the stroke.
+            if constrained { stroke = [stroke[0], p] } else if hypot(p.x - last.x, p.y - last.y) > 0.5 { stroke.append(p) }
+            document.eraseStroke = stroke
         case .select, .counter, .text, .background:
             break
         default:
@@ -435,6 +557,10 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
                 document.cropRect = crop
             }
             document.draftCrop = nil
+        case .erase:
+            guard dragStart != nil, let stroke = document.eraseStroke, document.retouchActivity == nil else { return }
+            let diameter = document.eraseBrushSize
+            Task { [document] in await document.erase(stroke: stroke, diameter: diameter) }
         default:
             if let draft = document.draft, isMeaningful(draft) {
                 document.add(draft)
@@ -502,8 +628,11 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         case 51, 117: // backspace, delete
             document.deleteSelected()
             return
-        case 53: // escape: deselects, then closes
-            if document.selectedID != nil {
+        case 53: // escape: cancels a stroke, deselects, then closes
+            if document.eraseStroke != nil, document.retouchActivity == nil {
+                document.eraseStroke = nil
+                dragStart = nil
+            } else if document.selectedID != nil {
                 document.selectedID = nil
             } else {
                 onCommand?(.close)
@@ -529,6 +658,12 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
             document.setColor(AnnotationColor.allCases[index])
             return
         }
+        if flags.isEmpty, event.keyCode == 33 || event.keyCode == 30, document.tool == .erase {
+            let range = AnnotationDocument.eraseBrushRange
+            let size = document.eraseBrushSize * (event.keyCode == 33 ? 0.8 : 1.25)
+            document.eraseBrushSize = min(max(size.rounded(), range.lowerBound), range.upperBound)
+            return
+        }
         if flags.isEmpty, event.keyCode == 33 || event.keyCode == 30 {
             let widths = StrokeWidth.allCases
             let current = widths.firstIndex(of: document.activeStyle.width) ?? 1
@@ -538,6 +673,12 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         }
         if flags.isEmpty, let character = key.first, let tool = Tool.allCases.first(where: { $0.key == character }) {
             document.tool = tool
+            return
+        }
+        // ⇧E: removes the background (one click, undoable).
+        if flags == .shift, key == "e" {
+            document.tool = .erase
+            Task { [document] in await EditorView.removeBackground(document) }
             return
         }
         // ⇧B: switches to the next redaction mode.

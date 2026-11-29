@@ -94,6 +94,8 @@ struct EditorView: View {
                 styleControls
             } else if document.tool == .redact {
                 redactionControls
+            } else if document.tool == .erase {
+                eraseControls
             } else if document.tool == .background {
                 backgroundControls
             } else if document.tool == .crop {
@@ -238,6 +240,43 @@ struct EditorView: View {
         }
         .padding(4)
         .panelBackground()
+    }
+
+    /// Eraser: brush size, and the one-click background removal.
+    private var eraseControls: some View {
+        HStack(spacing: 2) {
+            Button {
+                Task { await Self.removeBackground(document) }
+            } label: {
+                Label("Remove background", systemImage: "person.and.background.dotted")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.9))
+                    .padding(.horizontal, 10)
+                    .frame(height: 26)
+                    .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(.white.opacity(0.08)))
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(document.retouchActivity != nil)
+            .help(Text("Isolates the main subject (a person, a product, a logo) and makes the rest transparent, on your Mac.  ⇧E"))
+            Rectangle().fill(Theme.hairline).frame(width: 0.5, height: 18).padding(.horizontal, 8)
+            CompactSlider(symbol: "circle.dashed", label: "Brush size", value: Binding(
+                get: { document.eraseBrushSize },
+                set: { document.eraseBrushSize = $0.rounded() }
+            ), range: AnnotationDocument.eraseBrushRange, format: { "\(Int($0))" }, onEditingChanged: { _ in })
+            .help(Text("Brush size  [ ]"))
+            .padding(.trailing, 6)
+        }
+        .padding(4)
+        .panelBackground()
+    }
+
+    /// Runs “Remove background”; says so quietly when there is no subject.
+    static func removeBackground(_ document: AnnotationDocument) async {
+        let found = await document.removeBackground()
+        if !found {
+            HUD.shared.show(symbol: "person.and.background.dotted", title: "No subject found")
+        }
     }
 
     private var backgroundControls: some View {
@@ -452,15 +491,18 @@ struct EditorView: View {
             if document.isRedacting {
                 ProgressView().controlSize(.small)
                 Text("Hiding personal info…").font(.system(size: 12)).foregroundStyle(.secondary)
+            } else if let activity = document.retouchActivity {
+                ProgressView().controlSize(.small)
+                Text(activity.label).font(.system(size: 12)).foregroundStyle(.secondary)
             }
             Button(document.didCopy ? "Copied" : "Copy", action: onCopy)
                 .buttonStyle(PanelTextButtonStyle())
-                .disabled(document.isRedacting)
+                .disabled(document.isRedacting || document.retouchActivity != nil)
             Button("Save As…", action: onSaveAs)
                 .buttonStyle(PanelTextButtonStyle())
             Button("Done", action: onDone)
                 .buttonStyle(PrimaryButtonStyle())
-                .disabled(document.isRedacting)
+                .disabled(document.isRedacting || document.retouchActivity != nil)
                 .help(Preferences.shared.saveToFolder
                       ? Text("Copy and save in \(CaptureOutput.friendlyPath(Preferences.shared.saveFolder))")
                       : Text("Copy to clipboard"))
