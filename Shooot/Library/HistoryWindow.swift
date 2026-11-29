@@ -65,7 +65,25 @@ enum CaptureActions {
         return CaptureResult(image: image, scale: document.outputScale, screen: nil, exactSize: document.background?.exportPixelSize != nil)
     }
 
+    /// Recording file: the saved copy if it still exists, otherwise the library's.
+    static func mediaURL(_ item: CaptureItem) -> URL? {
+        guard item.recording != nil else { return nil }
+        if let url = item.exportURL, FileManager.default.fileExists(atPath: url.path) { return url }
+        return CaptureStore.shared.mediaURL(item.id)
+    }
+
+    /// Plays a recording in the default app.
+    static func open(_ item: CaptureItem) {
+        guard let url = mediaURL(item) else { return }
+        NSWorkspace.shared.open(url)
+    }
+
     static func copy(_ item: CaptureItem) {
+        if item.recording != nil {
+            guard let url = mediaURL(item) else { return }
+            RecordingFiles.copy(url)
+            return HUD.shared.show(symbol: "doc.on.doc", title: "Copied to clipboard")
+        }
         guard let result = finalResult(item) else { return }
         CaptureOutput.copyToPasteboard(result)
         HUD.shared.show(symbol: "doc.on.doc", title: "Copied to clipboard")
@@ -74,10 +92,14 @@ enum CaptureActions {
     /// Several captures: copied together (apps that accept multiple images receive them all).
     static func copy(_ items: [CaptureItem]) {
         guard items.count > 1 else { return items.first.map(copy) ?? () }
-        let images = items.compactMap(finalResult).map { NSImage(cgImage: $0.image, size: $0.pointSize) }
+        // Captures as images, recordings as files.
+        let objects: [NSPasteboardWriting] = items.compactMap { item in
+            if item.recording != nil { return mediaURL(item).map { $0 as NSURL } }
+            return finalResult(item).map { NSImage(cgImage: $0.image, size: $0.pointSize) }
+        }
         NSPasteboard.general.clearContents()
-        NSPasteboard.general.writeObjects(images)
-        HUD.shared.show(symbol: "doc.on.doc", title: "\(images.count) captures copied")
+        NSPasteboard.general.writeObjects(objects)
+        HUD.shared.show(symbol: "doc.on.doc", title: "\(objects.count) captures copied")
     }
 
     /// Exports captures to a chosen folder, in the format set in Settings.
@@ -88,10 +110,13 @@ enum CaptureActions {
         panel.canCreateDirectories = true
         panel.prompt = String(localized: "Export")
         guard panel.runModal() == .OK, let folder = panel.url else { return }
-        let ext = Preferences.shared.exportFormat.fileExtension
+        let imageExt = Preferences.shared.exportFormat.fileExtension
         var used = Set<String>()
         for item in items {
-            guard let result = finalResult(item) else { continue }
+            let recordingURL = mediaURL(item)
+            let result = recordingURL == nil ? finalResult(item) : nil
+            guard recordingURL != nil || result != nil else { continue }
+            let ext = item.recording?.format.fileExtension ?? imageExt
             let original = item.exportURL?.deletingPathExtension().lastPathComponent
                 ?? "Shooot " + item.createdAt.formatted(.iso8601.year().month().day().time(includingFractionalSeconds: false)).replacingOccurrences(of: ":", with: ".")
             var base = original
@@ -102,7 +127,12 @@ enum CaptureActions {
                 suffix += 1
             }
             used.insert(base)
-            CaptureOutput.write(result, to: folder.appendingPathComponent(base).appendingPathExtension(ext))
+            let destination = folder.appendingPathComponent(base).appendingPathExtension(ext)
+            if let recordingURL {
+                try? FileManager.default.copyItem(at: recordingURL, to: destination)
+            } else if let result {
+                CaptureOutput.write(result, to: destination)
+            }
         }
         HUD.shared.show(symbol: "square.and.arrow.up", title: "\(items.count) captures exported",
                         action: HUD.Action(title: "Show") { NSWorkspace.shared.open(folder) }, duration: 4)
@@ -113,7 +143,7 @@ enum CaptureActions {
     /// Combines several captures into a single image (in display order), added to
     /// the history and opened in the editor to add a background or annotations.
     static func combine(_ items: [CaptureItem], layout: CombineLayout) {
-        let results = items.compactMap(finalResult)
+        let results = items.filter { $0.recording == nil }.compactMap(finalResult)
         guard results.count > 1, let image = combinedImage(results, layout: layout) else { return }
         let scale = results.map(\.scale).max() ?? 2
         let result = CaptureResult(image: image.image, scale: scale, screen: nil, kind: .combined)
@@ -160,21 +190,24 @@ enum CaptureActions {
         HUD.shared.show(symbol: "text.viewfinder", title: "Text copied", detail: String(text.prefix(120)).replacingOccurrences(of: "\n", with: " "))
     }
 
+    /// Opens the editor; a recording plays instead (nothing to annotate).
     static func annotate(_ item: CaptureItem) {
+        if item.recording != nil { return open(item) }
         CaptureController.shared.editor.open(projectID: item.id)
     }
 
     static func pin(_ item: CaptureItem) {
-        guard let result = finalResult(item) else { return }
+        guard item.recording == nil, let result = finalResult(item) else { return }
         CaptureController.shared.pin(image: NSImage(cgImage: result.image, size: result.pointSize), pointSize: result.pointSize)
     }
 
     static func reveal(_ item: CaptureItem) {
-        guard let url = item.exportURL, FileManager.default.fileExists(atPath: url.path) else { return }
+        guard let url = mediaURL(item) ?? item.exportURL, FileManager.default.fileExists(atPath: url.path) else { return }
         NSWorkspace.shared.activateFileViewerSelecting([url])
     }
 
     static func dragProvider(_ item: CaptureItem) -> NSItemProvider {
+        if let url = mediaURL(item), let provider = NSItemProvider(contentsOf: url) { return provider }
         if let url = item.exportURL, FileManager.default.fileExists(atPath: url.path), let provider = NSItemProvider(contentsOf: url) {
             return provider
         }
@@ -188,12 +221,21 @@ enum CaptureActions {
 // MARK: - View
 
 private enum HistoryFilter: String, CaseIterable, Identifiable {
-    case all, edited
+    case all, edited, recordings
     var id: String { rawValue }
     var label: LocalizedStringKey {
         switch self {
         case .all: "All"
         case .edited: "Edited"
+        case .recordings: "Recordings"
+        }
+    }
+
+    func includes(_ item: CaptureItem) -> Bool {
+        switch self {
+        case .all: true
+        case .edited: item.isEdited
+        case .recordings: item.recording != nil
         }
     }
 }
@@ -210,7 +252,7 @@ struct HistoryView: View {
 
     private var filtered: [CaptureItem] {
         store.items.filter { item in
-            (filter == .all || item.isEdited)
+            filter.includes(item)
                 && (query.isEmpty
                     || (item.recognizedText ?? "").localizedStandardContains(query)
                     || (item.exportURL?.lastPathComponent ?? "").localizedStandardContains(query))
@@ -310,10 +352,14 @@ struct HistoryView: View {
                 message: "Your captures appear here for \(Text(Preferences.shared.historyRetention.label)), with their annotations still editable."
             )
         } else if filtered.isEmpty {
-            EmptyState(
-                title: query.isEmpty ? "No edited captures" : "No matching captures",
-                message: query.isEmpty ? "Annotate a capture to find it here." : "No capture contains “\(query)”."
-            )
+            if query.isEmpty && filter == .recordings {
+                EmptyState(title: "No recordings", message: "Record a video or a GIF to find it here.")
+            } else {
+                EmptyState(
+                    title: query.isEmpty ? "No edited captures" : "No matching captures",
+                    message: query.isEmpty ? "Annotate a capture to find it here." : "No capture contains “\(query)”."
+                )
+            }
         } else {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 26, pinnedViews: []) {
@@ -331,9 +377,10 @@ struct HistoryView: View {
                                     HistoryTile(item: item, isSelected: selection.contains(item.id))
                                         .accessibilityElement(children: .ignore)
                                         .accessibilityLabel(Text(item.createdAt, format: .dateTime.hour().minute()))
-                                        .accessibilityValue(Text(verbatim: "\(Int(item.pointSize.width)) × \(Int(item.pointSize.height))"))
+                                        .accessibilityValue(item.recording.map { Text(verbatim: RecordingFiles.badge($0)) }
+                                            ?? Text(verbatim: "\(Int(item.pointSize.width)) × \(Int(item.pointSize.height))"))
                                         .accessibilityAddTraits(selection.contains(item.id) ? [.isSelected, .isButton] : .isButton)
-                                        .accessibilityAction(named: Text("Annotate")) { CaptureActions.annotate(item) }
+                                        .accessibilityAction(named: item.recording == nil ? Text("Annotate") : Text("Open")) { CaptureActions.annotate(item) }
                                         .accessibilityAction(named: Text("Copy")) { CaptureActions.copy(item) }
                                         .accessibilityAction(named: Text("Remove from History")) { store.deleteWithUndo(item.id) }
                                         .onTapGesture(count: 2) { CaptureActions.annotate(item) }
@@ -435,6 +482,7 @@ struct HistoryView: View {
                 .menuIndicator(.hidden)
                 .buttonStyle(PanelSecondaryButtonStyle())
                 .fixedSize()
+                .disabled(selectedItems.filter { $0.recording == nil }.count < 2)
                 .help(Text("Combine into a single image, in display order"))
                 Button("Remove", role: .destructive) {
                     let ids = selectedItems.map(\.id)
@@ -460,6 +508,27 @@ struct HistoryView: View {
 
     @ViewBuilder
     private func contextMenu(for item: CaptureItem) -> some View {
+        if item.recording != nil {
+            recordingMenu(for: item)
+        } else {
+            captureMenu(for: item)
+        }
+    }
+
+    @ViewBuilder
+    private func recordingMenu(for item: CaptureItem) -> some View {
+        Button("Open") { CaptureActions.open(item) }
+        Button("Copy") { CaptureActions.copy(item) }
+        Button("Show in Finder") { CaptureActions.reveal(item) }
+        Divider()
+        Button("Remove from History", role: .destructive) {
+            selection.remove(item.id)
+            store.deleteWithUndo(item.id)
+        }
+    }
+
+    @ViewBuilder
+    private func captureMenu(for item: CaptureItem) -> some View {
         Button("Annotate") { CaptureActions.annotate(item) }
         Button("Copy") { CaptureActions.copy(item) }
         if item.recognizedText?.isEmpty == false {
@@ -498,6 +567,11 @@ private struct HistoryTile: View {
                         .shadow(color: .black.opacity(0.4), radius: 4, y: 2)
                         .padding(8)
                 }
+                if let recording = item.recording, !isHovering {
+                    RecordingBadge(info: recording)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                        .padding(12)
+                }
             }
             .frame(height: 168)
             .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
@@ -516,9 +590,15 @@ private struct HistoryTile: View {
             .overlay(alignment: .bottomTrailing) {
                 if isHovering {
                     HStack(spacing: 0) {
-                        TileButton(symbol: "pencil.tip", label: "Annotate") { CaptureActions.annotate(item) }
-                        TileButton(symbol: "doc.on.doc", label: "Copy") { CaptureActions.copy(item) }
-                        TileButton(symbol: "pin", label: "Pin to Screen") { CaptureActions.pin(item) }
+                        if item.recording != nil {
+                            TileButton(symbol: "play.fill", label: "Open") { CaptureActions.open(item) }
+                            TileButton(symbol: "doc.on.doc", label: "Copy") { CaptureActions.copy(item) }
+                            TileButton(symbol: "folder", label: "Show in Finder") { CaptureActions.reveal(item) }
+                        } else {
+                            TileButton(symbol: "pencil.tip", label: "Annotate") { CaptureActions.annotate(item) }
+                            TileButton(symbol: "doc.on.doc", label: "Copy") { CaptureActions.copy(item) }
+                            TileButton(symbol: "pin", label: "Pin to Screen") { CaptureActions.pin(item) }
+                        }
                     }
                     .padding(2)
                     .background(Theme.panel, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
@@ -542,7 +622,7 @@ private struct HistoryTile: View {
                         .help(Text("Edited"))
                 }
                 Spacer(minLength: 4)
-                Text(verbatim: "\(Int(item.pointSize.width)) × \(Int(item.pointSize.height))")
+                Text(verbatim: item.recording.map { RecordingFiles.badge($0) } ?? "\(Int(item.pointSize.width)) × \(Int(item.pointSize.height))")
                     .font(Theme.readout(11, .medium))
                     .foregroundStyle(.secondary)
             }
@@ -565,7 +645,8 @@ private struct HistoryTile: View {
     }
 
     private var kindSymbol: String {
-        switch item.kind {
+        if let recording = item.recording { return recording.format == .gif ? "photo.stack" : "record.circle" }
+        return switch item.kind {
         case .area: "rectangle.dashed"
         case .window: "macwindow"
         case .screen: "display"

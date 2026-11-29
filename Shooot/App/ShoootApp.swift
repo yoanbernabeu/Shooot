@@ -21,8 +21,15 @@ private struct MenuContent: View {
     @Environment(\.openSettings) private var openSettings
     private let controller = CaptureController.shared
     private let preferences = Preferences.shared
+    private let recording = RecordingController.shared
 
     var body: some View {
+        if recording.isRecording {
+            Button("Stop Recording — \(RecordingMath.formatElapsed(Double(recording.elapsedSeconds)))", systemImage: "stop.circle") {
+                recording.stop()
+            }
+            Divider()
+        }
         Button("All-in-One", systemImage: "square.grid.2x2") { controller.captureAllInOne() }
             .shortcut(preferences.shortcuts[.allInOne])
         Button("Capture Area", systemImage: "rectangle.dashed") { controller.captureArea() }
@@ -35,6 +42,15 @@ private struct MenuContent: View {
             .shortcut(preferences.shortcuts[.captureScrolling])
         Button("Capture Previous Area", systemImage: "arrow.counterclockwise") { controller.retakeArea() }
             .shortcut(preferences.shortcuts[.retakeArea])
+
+        Divider()
+
+        Button("Record Video", systemImage: "record.circle") { recording.toggle(.mp4) }
+            .shortcut(preferences.shortcuts[.recordVideo])
+            .disabled(recording.phase != .idle)
+        Button("Record GIF", systemImage: "photo.stack") { recording.toggle(.gif) }
+            .shortcut(preferences.shortcuts[.recordGIF])
+            .disabled(recording.phase != .idle)
 
         Divider()
 

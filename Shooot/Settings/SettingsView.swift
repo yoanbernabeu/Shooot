@@ -9,6 +9,8 @@ struct SettingsView: View {
                 .tabItem { Label("General", systemImage: "gearshape") }
             ShortcutSettings()
                 .tabItem { Label("Shortcuts", systemImage: "command") }
+            RecordingSettings()
+                .tabItem { Label("Recording", systemImage: "record.circle") }
             HistorySettings()
                 .tabItem { Label("History", systemImage: "clock.arrow.circlepath") }
         }

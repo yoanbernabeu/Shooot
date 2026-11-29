@@ -48,8 +48,8 @@ final class AreaSelectionSession {
             // The mode chosen on one screen applies to all.
             view.onModeChange = { [weak self] mode in
                 self?.windows.forEach { $0.selectionView.setMode(mode) }
-                // Space also toggles the all-in-one bar (in capture mode only).
-                if self?.purpose == .capture {
+                // Space also toggles the all-in-one bar (in capture and recording modes only).
+                if self?.purpose == .capture || self?.purpose.recordingFormat != nil {
                     self?.modeBar?.selected = mode == .window ? .window : .area
                 }
             }
@@ -62,9 +62,19 @@ final class AreaSelectionSession {
             window.selectionView.setInitialMouse(isUnderMouse ? window.convertPoint(fromScreen: mouse) : nil)
             if isUnderMouse { window.makeKey() }
         }
-        if allInOne {
+        // Recording: always the bar, to pick area, window or screen and the format.
+        if allInOne || purpose.recordingFormat != nil {
             let model = ModeBarModel()
             modeBar = model
+            if let format = purpose.recordingFormat {
+                model.modes = [.area, .window, .screen]
+                model.format = format
+                model.selected = initialMode == .window ? .window : .area
+                model.onFormat = { [weak self] format in
+                    guard let self else { return }
+                    setPurpose(format == .gif ? .recordGIF : .recordVideo, mode: windows.first?.selectionView.mode ?? .area)
+                }
+            }
             model.onSelect = { [weak self] mode in self?.apply(mode) }
             let host = windows.first { NSMouseInRect(mouse, $0.frame, false) } ?? windows.first
             for window in windows { window.selectionView.showModeBar(model, visible: window === host) }
@@ -76,8 +86,9 @@ final class AreaSelectionSession {
     /// Mode chosen in the all-in-one bar.
     private func apply(_ mode: AllInOneMode) {
         switch mode {
-        case .area: setPurpose(.capture, mode: .area)
-        case .window: setPurpose(.capture, mode: .window)
+        // Recording keeps its purpose; the bar only changes what is recorded.
+        case .area: setPurpose(purpose.recordingFormat != nil ? purpose : .capture, mode: .area)
+        case .window: setPurpose(purpose.recordingFormat != nil ? purpose : .capture, mode: .window)
         case .scrolling: setPurpose(.scrolling, mode: .area)
         case .text: setPurpose(.text, mode: .area)
         case .screen:
