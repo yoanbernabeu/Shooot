@@ -129,25 +129,28 @@ nonisolated enum RecordingMath {
     }
 }
 
-/// Merges identical consecutive GIF frames into one longer frame: a still screen
-/// costs a single frame instead of one per tick.
-nonisolated struct GIFFrameMerger<Frame> {
-    private var pending: (frame: Frame, hash: Int, delay: Int)?
+/// Picks, for each GIF sample time, the last video frame shown at that moment, while the
+/// video is decoded in order (one frame kept at a time).
+nonisolated struct GIFFrameSampler {
+    let times: [Double]
+    private var next = 0
 
-    /// Adds a frame; returns the previous frame once it is final (with its total delay).
-    mutating func add(_ frame: Frame, hash: Int, delay: Int) -> (frame: Frame, delay: Int)? {
-        if let current = pending, current.hash == hash {
-            pending = (current.frame, hash, current.delay + delay)
-            return nil
+    init(times: [Double]) { self.times = times }
+
+    /// A new frame starts at `timestamp`: returns how many sample times the previous
+    /// frame covers (those strictly before this new frame).
+    mutating func advance(to timestamp: Double) -> Int {
+        var count = 0
+        while next < times.count && times[next] < timestamp - 1e-6 {
+            count += 1
+            next += 1
         }
-        let flushed = pending.map { ($0.frame, $0.delay) }
-        pending = (frame, hash, delay)
-        return flushed
+        return count
     }
 
-    /// Last frame, at the end of the encoding.
-    mutating func finish() -> (frame: Frame, delay: Int)? {
-        defer { pending = nil }
-        return pending.map { ($0.frame, $0.delay) }
+    /// End of the video: the last frame covers every remaining sample time.
+    mutating func finish() -> Int {
+        defer { next = times.count }
+        return times.count - next
     }
 }

@@ -20,6 +20,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Loads the library (and purges expired captures) right at launch.
         _ = CaptureStore.shared
         ScreenCaptureService.warmUp()
+        RecordingController.removeStaleTemporaryFiles()
 
         if WelcomeWindowController.shared.shouldShowOnLaunch || !ScreenPermission.isGranted {
             WelcomeWindowController.shared.show()
