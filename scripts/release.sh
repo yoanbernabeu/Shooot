@@ -5,13 +5,16 @@
 #   Without arguments, the version comes from MARKETING_VERSION in project.yml.
 #   CI (.github/workflows/release.yml) passes the release tag and the run number.
 #
-# Signing uses the "Shooot Dev" certificate from the keychain. It must always be the same
-# certificate, otherwise users lose the Screen Recording permission on every update.
+# Signing identity: SIGN_IDENTITY (CI sets "Shooot Release"), else "Shooot Dev" from project.yml.
+# Releases must always be signed with the same certificate, otherwise users lose the
+# Screen Recording permission on every update.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 VERSION="${1:-$(sed -n 's/.*MARKETING_VERSION: *"\(.*\)"/\1/p' project.yml)}"
 BUILD="${2:-1}"
+SIGNING=()
+[ -n "${SIGN_IDENTITY:-}" ] && SIGNING=(CODE_SIGN_IDENTITY="$SIGN_IDENTITY")
 [ -n "$VERSION" ] || { echo "Version not found in project.yml" >&2; exit 1; }
 
 echo "→ Shooot $VERSION ($BUILD)"
@@ -19,7 +22,7 @@ xcodegen generate >/dev/null
 xcodebuild -project Shooot.xcodeproj -scheme Shooot -configuration Release \
   -derivedDataPath build/release \
   ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO \
-  MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD" \
+  MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD" ${SIGNING[@]+"${SIGNING[@]}"} \
   clean build -quiet
 
 APP=build/release/Build/Products/Release/Shooot.app

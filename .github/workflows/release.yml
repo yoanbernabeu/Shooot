@@ -1,7 +1,7 @@
 # Builds, signs and ships Shooot when a GitHub release is published.
 #
 # Required repository secrets:
-#   SIGNING_CERTIFICATE_P12       base64 of the "Shooot Dev" certificate exported as .p12 (with its private key)
+#   SIGNING_CERTIFICATE_P12       base64 of the "Shooot Release" certificate as .p12 (with its private key)
 #   SIGNING_CERTIFICATE_PASSWORD  password of that .p12
 #   HOMEBREW_TAP_DEPLOY_KEY       private SSH key of a write deploy key on yoanbernabeu/homebrew-tap
 name: Release
@@ -19,6 +19,7 @@ concurrency:
 
 env:
   TAP_REPOSITORY: yoanbernabeu/homebrew-tap
+  SIGN_IDENTITY: Shooot Release
 
 jobs:
   build:
@@ -60,12 +61,13 @@ jobs:
           security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
           security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
           rm "$RUNNER_TEMP/cert.p12"
-          security find-identity -p codesigning "$KEYCHAIN" | grep -q "Shooot Dev" || { echo "::error::Shooot Dev identity not found"; exit 1; }
+          security find-identity -p codesigning "$KEYCHAIN" | grep -q "$SIGN_IDENTITY" || { echo "::error::$SIGN_IDENTITY identity not found"; exit 1; }
 
       - name: Test
         run: |
           xcodegen generate
-          xcodebuild -project Shooot.xcodeproj -scheme ShoootTests -derivedDataPath build/test test -quiet
+          xcodebuild -project Shooot.xcodeproj -scheme ShoootTests -derivedDataPath build/test \
+            CODE_SIGN_IDENTITY="$SIGN_IDENTITY" test -quiet
 
       - name: Build, sign and zip
         id: build
