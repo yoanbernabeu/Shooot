@@ -73,6 +73,22 @@ nonisolated enum RetouchMask {
         return result
     }
 
+    /// Deselects every pixel outside `rect` (the crop, in pixels).
+    static func clip(_ mask: inout [UInt8], width: Int, height: Int, to rect: PixelRect) {
+        guard mask.count == width * height else { return }
+        let minX = max(0, rect.x), minY = max(0, rect.y)
+        let maxX = min(width, rect.maxX), maxY = min(height, rect.maxY)
+        for y in 0..<height {
+            let row = y * width
+            guard y >= minY, y < maxY, minX < maxX else {
+                for x in 0..<width { mask[row + x] = 0 }
+                continue
+            }
+            for x in 0..<minX { mask[row + x] = 0 }
+            for x in maxX..<width { mask[row + x] = 0 }
+        }
+    }
+
     /// Smallest rectangle containing every selected pixel, or nil if the mask is empty.
     static func bounds(of mask: [UInt8], width: Int, height: Int) -> PixelRect? {
         guard mask.count == width * height else { return nil }

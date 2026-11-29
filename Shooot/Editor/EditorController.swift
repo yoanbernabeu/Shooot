@@ -47,6 +47,7 @@ final class EditorSession: NSObject, NSWindowDelegate {
     private var didFinish = false
     private var autoRedactTask: Task<Void, Never>?
     private var isOpen = false
+    private var closeAfterRetouch = false
 
     convenience init(image: CGImage, project: CaptureProject, screen: NSScreen?) {
         self.init(
@@ -167,8 +168,7 @@ final class EditorSession: NSObject, NSWindowDelegate {
         }
         // A pixel edit is still being computed: export once it lands.
         if let activity = document.retouchActivity {
-            HUD.shared.show(symbol: activity == .erasing ? "eraser" : "person.and.background.dotted",
-                            title: activity == .erasing ? "Erasing…" : "Removing background…")
+            HUD.shared.show(symbol: activity.symbol, title: activity.title)
             return nil
         }
         guard let image = document.finalImage() else { return nil }
@@ -261,6 +261,19 @@ final class EditorSession: NSObject, NSWindowDelegate {
 
     private static let reportWriteError: @MainActor @Sendable (Error) -> Void = { error in
         HUD.shared.show(symbol: "exclamationmark.triangle", title: "Couldn't save the capture", detail: error.localizedDescription)
+    }
+
+    /// A pixel edit is being computed: the window closes once it has landed, so it is saved.
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        guard document.retouchActivity != nil else { return true }
+        guard !closeAfterRetouch else { return false }
+        closeAfterRetouch = true
+        document.whenRetouchFinishes { [weak self] in
+            guard let self else { return }
+            self.closeAfterRetouch = false
+            self.window.performClose(nil)
+        }
+        return false
     }
 
     func windowWillClose(_ notification: Notification) {

@@ -418,7 +418,8 @@ final class AnnotationDocument {
         let background: BackgroundStyle?
         let appliedStyleID: UUID?
         let style: AnnotationStyle
-        let image: CGImage
+        /// Version of the image in `imageSteps` (images are not kept in each snapshot).
+        let imageGeneration: Int
         let baseEdited: Bool
         let subjectIsolated: Bool
         /// Name of the action this snapshot undoes (“Undo Auto-balance”), if it has one.
@@ -426,6 +427,27 @@ final class AnnotationDocument {
     }
     private var undoStack: [Snapshot] = []
     private var redoStack: [Snapshot] = []
+
+    /// Reversible change of the working image. An erase only keeps the pixels it changed,
+    /// so a long series of strokes on a large capture doesn't keep a full image per step.
+    private enum ImageStep {
+        case full(before: CGImage, after: CGImage)
+        case patch(PixelPatch)
+
+        var byteCount: Int {
+            switch self {
+            case let .full(before, _): before.bytesPerRow * before.height
+            case let .patch(patch): patch.byteCount
+            }
+        }
+    }
+    /// `imageSteps[i]` turns image generation `firstStepGeneration + i` into the next one.
+    @ObservationIgnored private var imageSteps: [ImageStep] = []
+    @ObservationIgnored private var firstStepGeneration = 0
+    @ObservationIgnored private var imageGeneration = 0
+    /// Memory allowed for the image undo history before the oldest steps are dropped.
+    private static let imageHistoryBudget = 512 * 1024 * 1024
+    @ObservationIgnored private var retouchWaiters: [() -> Void] = []
 
     init(image: CGImage, scale: CGFloat, project: CaptureProject? = nil) {
         self.image = image
@@ -455,8 +477,9 @@ final class AnnotationDocument {
 
     /// Are there unsaved changes?
     var hasChanges: Bool { !undoStack.isEmpty }
-    var canUndo: Bool { !undoStack.isEmpty }
-    var canRedo: Bool { !redoStack.isEmpty }
+    /// No undo while a pixel edit is computed: its result would land on another state.
+    var canUndo: Bool { !undoStack.isEmpty && retouchActivity == nil }
+    var canRedo: Bool { !redoStack.isEmpty && retouchActivity == nil }
 
     var selected: Annotation? {
         guard let selectedID else { return nil }
@@ -504,12 +527,30 @@ final class AnnotationDocument {
         var snapshot = self.snapshot
         snapshot.actionName = actionName
         undoStack.append(snapshot)
-        if undoStack.count > 200 { undoStack.removeFirst() }
         redoStack.removeAll()
+        // Image versions only reachable through redo are gone.
+        let reachable = imageGeneration - firstStepGeneration
+        if imageSteps.count > reachable { imageSteps.removeSubrange(reachable...) }
+        trimHistory()
+    }
+
+    /// Keeps at most 200 undo steps, and the image history within its memory budget.
+    private func trimHistory() {
+        var imageBytes = imageSteps.reduce(0) { $0 + $1.byteCount }
+        while !undoStack.isEmpty, undoStack.count > 200 || imageBytes > Self.imageHistoryBudget {
+            undoStack.removeFirst()
+            let oldest = undoStack.first?.imageGeneration ?? imageGeneration
+            let drop = min(oldest - firstStepGeneration, imageSteps.count)
+            if drop > 0 {
+                imageBytes -= imageSteps[..<drop].reduce(0) { $0 + $1.byteCount }
+                imageSteps.removeFirst(drop)
+                firstStepGeneration += drop
+            }
+        }
     }
 
     func undo() {
-        guard let snapshot = undoStack.popLast() else { return }
+        guard retouchActivity == nil, let snapshot = undoStack.popLast() else { return }
         var current = self.snapshot
         current.actionName = snapshot.actionName
         redoStack.append(current)
@@ -517,7 +558,7 @@ final class AnnotationDocument {
     }
 
     func redo() {
-        guard let snapshot = redoStack.popLast() else { return }
+        guard retouchActivity == nil, let snapshot = redoStack.popLast() else { return }
         var current = self.snapshot
         current.actionName = snapshot.actionName
         undoStack.append(current)
@@ -525,8 +566,8 @@ final class AnnotationDocument {
     }
 
     private var snapshot: Snapshot {
-        Snapshot(annotations: annotations, cropRect: cropRect, background: background, appliedStyleID: appliedStyleID, style: style, image: image,
-                 baseEdited: baseEdited, subjectIsolated: subjectIsolated)
+        Snapshot(annotations: annotations, cropRect: cropRect, background: background, appliedStyleID: appliedStyleID, style: style,
+                 imageGeneration: imageGeneration, baseEdited: baseEdited, subjectIsolated: subjectIsolated)
     }
 
     private func restore(_ snapshot: Snapshot) {
@@ -535,10 +576,7 @@ final class AnnotationDocument {
         background = snapshot.background
         appliedStyleID = snapshot.appliedStyleID
         style = snapshot.style
-        if snapshot.image !== image {
-            image = snapshot.image
-            imageTransformed = true
-        }
+        moveImage(to: snapshot.imageGeneration)
         baseEdited = snapshot.baseEdited
         subjectIsolated = snapshot.subjectIsolated
         if let selectedID, !annotations.contains(where: { $0.id == selectedID }) {
@@ -693,8 +731,7 @@ final class AnnotationDocument {
         }
         cropRect = cropRect.map(map)
         draftCrop = nil
-        image = transformed
-        imageTransformed = true
+        commitImage(transformed, step: .full(before: image, after: transformed))
         zoom = 1
         pan = .zero
     }
@@ -711,20 +748,29 @@ final class AnnotationDocument {
     // MARK: Retouching (pixel edits)
 
     /// Fills the brushed area with its surroundings. The stroke is in image points.
+    /// Only pixels inside the crop change: a stroke spilling over the background padding does nothing there.
     func erase(stroke: [CGPoint], diameter: CGFloat) async {
         guard retouchActivity == nil, !stroke.isEmpty else { eraseStroke = nil; return }
         let source = image
         let scale = self.scale
+        let content = contentRect
+        let clip = PixelRect(
+            x: Int((content.minX * scale).rounded(.down)), y: Int((content.minY * scale).rounded(.down)),
+            width: Int((content.width * scale).rounded()), height: Int((content.height * scale).rounded())
+        )
         retouchActivity = .erasing
-        let result = await Task.detached(priority: .userInitiated) { () -> CGImage? in
-            let mask = RetouchMask.stroke(stroke, diameter: diameter, scale: scale, width: source.width, height: source.height)
-            return Inpainter.inpaint(source, mask: mask)
+        let result = await Task.detached(priority: .userInitiated) { () -> Inpainter.Result? in
+            var mask = RetouchMask.stroke(stroke, diameter: diameter, scale: scale, width: source.width, height: source.height)
+            RetouchMask.clip(&mask, width: source.width, height: source.height, to: clip)
+            return Inpainter.inpaintWithPatch(source, mask: mask)
         }.value
-        retouchActivity = nil
         eraseStroke = nil
-        // Undone or rotated in the meantime: the result no longer matches the image.
-        guard let result, result !== source, image === source else { return }
-        replaceImage(with: result, isolatingSubject: subjectIsolated)
+        // Rotated in the meantime: the result no longer matches the image.
+        if let result, image === source {
+            replaceImage(with: result.image, step: .patch(result.patch), isolatingSubject: subjectIsolated,
+                         actionName: String(localized: "Erase"))
+        }
+        finishRetouch()
     }
 
     /// Isolates the main subject and makes the rest transparent.
@@ -734,19 +780,69 @@ final class AnnotationDocument {
         let source = image
         retouchActivity = .removingBackground
         let result = await Task.detached(priority: .userInitiated) { SubjectIsolation.isolate(source) }.value
-        retouchActivity = nil
-        guard let result else { return false }
-        if image === source { replaceImage(with: result, isolatingSubject: true) }
-        return true
+        if let result, image === source {
+            replaceImage(with: result, step: .full(before: source, after: result), isolatingSubject: true,
+                         actionName: String(localized: "Remove Background"))
+        }
+        finishRetouch()
+        return result != nil
     }
 
-    private func replaceImage(with result: CGImage, isolatingSubject: Bool) {
+    /// Runs `body` once no pixel edit is being computed (right away if none is).
+    func whenRetouchFinishes(_ body: @escaping () -> Void) {
+        if retouchActivity == nil { body() } else { retouchWaiters.append(body) }
+    }
+
+    private func finishRetouch() {
+        retouchActivity = nil
+        let waiters = retouchWaiters
+        retouchWaiters = []
+        waiters.forEach { $0() }
+    }
+
+    private func replaceImage(with result: CGImage, step: ImageStep, isolatingSubject: Bool, actionName: String) {
         commitPendingEdits()
-        checkpoint()
-        image = result
-        imageTransformed = true
+        checkpoint(named: actionName)
+        commitImage(result, step: step)
         baseEdited = true
         subjectIsolated = isolatingSubject
+    }
+
+    /// Makes `new` the working image, right after a checkpoint, recording how to go back.
+    private func commitImage(_ new: CGImage, step: ImageStep) {
+        imageSteps.append(step)
+        imageGeneration += 1
+        image = new
+        imageTransformed = true
+        trimHistory()
+    }
+
+    /// Brings the working image to a version of the undo history.
+    private func moveImage(to target: Int) {
+        guard target != imageGeneration else { return }
+        var current = image
+        while imageGeneration > target {
+            let index = imageGeneration - 1 - firstStepGeneration
+            guard imageSteps.indices.contains(index) else { break }
+            switch imageSteps[index] {
+            case let .full(before, _): current = before
+            case let .patch(patch): current = patch.apply(to: current, undo: true) ?? current
+            }
+            imageGeneration -= 1
+        }
+        while imageGeneration < target {
+            let index = imageGeneration - firstStepGeneration
+            guard imageSteps.indices.contains(index) else { break }
+            switch imageSteps[index] {
+            case let .full(_, after): current = after
+            case let .patch(patch): current = patch.apply(to: current, undo: false) ?? current
+            }
+            imageGeneration += 1
+        }
+        if current !== image {
+            image = current
+            imageTransformed = true
+        }
     }
 
     // MARK: Export
@@ -873,10 +969,17 @@ final class AnnotationDocument {
 enum RetouchActivity {
     case erasing, removingBackground
 
-    var label: LocalizedStringKey {
+    var title: LocalizedStringResource {
         switch self {
         case .erasing: "Erasing…"
         case .removingBackground: "Removing background…"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .erasing: "eraser"
+        case .removingBackground: "person.and.background.dotted"
         }
     }
 }
