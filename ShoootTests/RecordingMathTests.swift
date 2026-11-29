@@ -90,18 +90,6 @@ import Testing
         #expect(RecordingMath.gifDelays(frameCount: 0, fps: 15).isEmpty)
     }
 
-    @Test func identicalFramesAreMerged() {
-        var merger = GIFFrameMerger<Int>()
-        var output: [(Int, Int)] = []
-        for (frame, hash) in [(0, 1), (1, 1), (2, 1), (3, 2), (4, 3), (5, 3)] {
-            if let flushed = merger.add(frame, hash: hash, delay: 7) { output.append((flushed.frame, flushed.delay)) }
-        }
-        if let last = merger.finish() { output.append((last.frame, last.delay)) }
-        #expect(output.map(\.0) == [0, 3, 4])
-        #expect(output.map(\.1) == [21, 7, 14])
-        #expect(merger.finish() == nil)
-    }
-
     // MARK: Readouts
 
     @Test func elapsedTimeReadout() {
@@ -131,5 +119,34 @@ import Testing
         let date = Calendar.current.date(from: DateComponents(year: 2026, month: 3, day: 7, hour: 9, minute: 5, second: 3))!
         let base = FileNaming.sanitize(FileNaming.expand("{date} {kind}", date: date, kind: "window", app: nil, window: nil) { 1 }, date: date)
         #expect(RecordingMath.fileName(base: base, format: .gif) == "2026-03-07 window.gif")
+    }
+}
+
+@Suite struct GIFFrameSamplerTests {
+    @Test func pairsEachSampleTimeWithTheFrameOnScreen() {
+        // 30 fps video sampled at 15 fps: every other frame.
+        var sampler = GIFFrameSampler(times: RecordingMath.gifFrameTimes(duration: 0.2, fps: 15))
+        let frames = (0..<6).map { Double($0) / 30 }
+        var covered: [Int] = []
+        for pts in frames { covered.append(sampler.advance(to: pts)) }
+        covered.append(sampler.finish())
+        // Counted when the next frame arrives: frame 0 covers t = 0 (reported at frame 1),
+        // frame 2 covers t = 1/15 (at frame 3), frame 4 covers t = 2/15 (at frame 5).
+        #expect(covered == [0, 1, 0, 1, 0, 1, 0])
+        #expect(covered.reduce(0, +) == 3)
+    }
+
+    @Test func aStillScreenRepeatsTheLastFrame() {
+        // ScreenCaptureKit only sends frames when something changes.
+        var sampler = GIFFrameSampler(times: RecordingMath.gifFrameTimes(duration: 2, fps: 15))
+        #expect(sampler.advance(to: 0) == 0)
+        #expect(sampler.advance(to: 1.5) == 23) // t = 0 … 22/15 show the first frame
+        #expect(sampler.finish() == 7)
+    }
+
+    @Test func aLateFirstFrameStillCoversTheStart() {
+        var sampler = GIFFrameSampler(times: [0, 0.1, 0.2])
+        #expect(sampler.advance(to: 0.15) == 2)
+        #expect(sampler.finish() == 1)
     }
 }

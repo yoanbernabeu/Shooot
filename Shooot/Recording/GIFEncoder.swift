@@ -1,25 +1,27 @@
 import AVFoundation
-import ImageIO
-import UniformTypeIdentifiers
+import CoreGraphics
+import VideoToolbox
 
-/// Turns a recorded video into an animated GIF (ImageIO), off the main thread.
+/// Turns a recorded video into an animated GIF, off the main thread, with bounded memory:
+/// frames are decoded, quantised and written one at a time (`GIFWriter`).
 nonisolated enum GIFEncoder {
     enum Failure: LocalizedError {
-        case noVideo, cannotCreateFile, cannotFinish
+        case noVideo, cannotCreateFile
 
         var errorDescription: String? {
             switch self {
             case .noVideo: String(localized: "The recording has no video.")
-            case .cannotCreateFile, .cannotFinish: String(localized: "The GIF couldn't be written.")
+            case .cannotCreateFile: String(localized: "The GIF couldn't be written.")
             }
         }
     }
 
-    /// Encodes `video` into `output`. `progress` receives 0…1 (on an arbitrary thread).
-    /// Cancelling the task stops cleanly and removes the partial file.
+    /// Encodes `video` into `output`. `progress` receives 0…1 (on an arbitrary thread);
+    /// it reaches 1 once the file is complete. Cancelling the task stops cleanly and
+    /// removes the partial file.
     static func encode(
         video: URL,
-        to output: URL,
+        to gifURL: URL,
         fps: Double = RecordingMath.gifFrameRate,
         maxWidth: Int,
         progress: @escaping @Sendable (Double) -> Void
@@ -33,70 +35,121 @@ nonisolated enum GIFEncoder {
         let times = RecordingMath.gifFrameTimes(duration: duration, fps: fps)
         let delays = RecordingMath.gifDelays(frameCount: times.count, fps: fps)
 
-        let generator = AVAssetImageGenerator(asset: asset)
-        generator.appliesPreferredTrackTransform = true
-        generator.maximumSize = CGSize(width: size.width, height: size.height)
-        // Half a frame of tolerance: much faster than exact seeking, invisible at 15 fps.
-        let tolerance = CMTime(seconds: 0.5 / fps, preferredTimescale: 600)
-        generator.requestedTimeToleranceBefore = tolerance
-        generator.requestedTimeToleranceAfter = tolerance
+        // Decoded in order, one frame kept at a time: fast and bounded in memory, however
+        // long the recording (seeking frame by frame is several times slower).
+        let reader = try AVAssetReader(asset: asset)
+        let output = AVAssetReaderTrackOutput(track: track, outputSettings: [
+            kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
+        ])
+        output.alwaysCopiesSampleData = false
+        guard reader.canAdd(output) else { throw Failure.noVideo }
+        reader.add(output)
 
-        // The frame count is only known once identical frames are merged: ImageIO
-        // needs an upper bound, the real count is what gets added.
-        guard let destination = CGImageDestinationCreateWithURL(output as CFURL, UTType.gif.identifier as CFString, times.count, nil) else {
-            throw Failure.cannotCreateFile
-        }
-        let fileProperties: [CFString: Any] = [
-            kCGImagePropertyGIFDictionary: [
-                kCGImagePropertyGIFLoopCount: 0,
-                // One palette per frame: much better colors for UI than a single global palette.
-                kCGImagePropertyGIFHasGlobalColorMap: false,
-            ] as [CFString: Any],
-        ]
-        CGImageDestinationSetProperties(destination, fileProperties as CFDictionary)
+        guard FileManager.default.createFile(atPath: gifURL.path, contents: nil),
+              let file = try? FileHandle(forWritingTo: gifURL)
+        else { throw Failure.cannotCreateFile }
+        let stream = BufferedFile(file)
+        let writer = GIFWriter(width: size.width, height: size.height) { try stream.write($0) }
+        // Every frame is drawn at the exact GIF size.
+        let canvas = FrameCanvas(width: size.width, height: size.height)
 
-        func add(_ image: CGImage, delay: Int) {
-            let properties: [CFString: Any] = [
-                kCGImagePropertyGIFDictionary: [
-                    kCGImagePropertyGIFDelayTime: Double(delay) / 100,
-                    kCGImagePropertyGIFUnclampedDelayTime: Double(delay) / 100,
-                ] as [CFString: Any],
-            ]
-            CGImageDestinationAddImage(destination, image, properties as CFDictionary)
-        }
-
-        var merger = GIFFrameMerger<CGImage>()
-        var done = 0
         do {
-            let cmTimes = times.map { CMTime(seconds: $0, preferredTimescale: 600) }
-            for await result in generator.images(for: cmTimes) {
-                try Task.checkCancellation()
-                let delay = delays[min(done, delays.count - 1)]
-                done += 1
-                progress(Double(done) / Double(times.count))
-                // A frame that can't be decoded only lengthens the previous one.
-                guard let image = try? result.image else { continue }
-                if let flushed = merger.add(image, hash: fingerprint(image), delay: delay) {
-                    add(flushed.frame, delay: flushed.delay)
+            guard reader.startReading() else { throw reader.error ?? Failure.noVideo }
+            var sampler = GIFFrameSampler(times: times)
+            var emitted = 0
+            var previous: CMSampleBuffer?
+
+            /// Writes `frame` for the next `count` sample times, as one frame of their total delay.
+            func emit(_ frame: CMSampleBuffer?, count: Int) throws {
+                guard count > 0 else { return }
+                let delay = delays[emitted..<min(emitted + count, delays.count)].reduce(0, +)
+                emitted += count
+                if let frame, let pixels = canvas.pixels(of: frame) {
+                    try writer.addFrame(rgba: pixels, delay: delay)
                 }
+                // The last few percent are for closing the file.
+                progress(Double(emitted) / Double(times.count) * 0.98)
             }
+
+            while let buffer = output.copyNextSampleBuffer() {
+                try Task.checkCancellation()
+                // Buffers without an image (markers) carry no frame.
+                guard CMSampleBufferGetImageBuffer(buffer) != nil else { continue }
+                let timestamp = CMSampleBufferGetPresentationTimeStamp(buffer).seconds
+                let count = sampler.advance(to: timestamp)
+                // A late first frame also covers the very beginning.
+                try emit(previous ?? buffer, count: count)
+                previous = buffer
+            }
+            if reader.status == .failed, previous == nil { throw reader.error ?? Failure.noVideo }
+            try emit(previous, count: sampler.finish())
             try Task.checkCancellation()
-            if let last = merger.finish() { add(last.frame, delay: last.delay) }
-            guard CGImageDestinationFinalize(destination) else { throw Failure.cannotFinish }
+            try writer.finish()
+            try stream.close()
+            progress(1)
         } catch {
-            try? FileManager.default.removeItem(at: output)
+            reader.cancelReading()
+            try? stream.close()
+            try? FileManager.default.removeItem(at: gifURL)
             throw error
         }
     }
+}
 
-    /// Hash of the pixels, to detect frames identical to the previous one.
-    private static func fingerprint(_ image: CGImage) -> Int {
-        guard let data = image.dataProvider?.data as Data? else { return Int.random(in: .min ... .max) }
-        var hasher = Hasher()
-        hasher.combine(image.width)
-        hasher.combine(image.height)
-        // Every byte: `Data`'s own hash only looks at a prefix (the top rows of the frame).
-        data.withUnsafeBytes { hasher.combine(bytes: $0) }
-        return hasher.finalize()
+/// Reusable RGBA bitmap at the GIF size.
+private nonisolated final class FrameCanvas {
+    let width: Int, height: Int
+    private let context: CGContext?
+
+    init(width: Int, height: Int) {
+        self.width = width
+        self.height = height
+        context = CGContext(
+            data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+            space: CGColorSpace(name: CGColorSpace.sRGB)!,
+            bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
+        )
+        context?.interpolationQuality = .high
+    }
+
+    /// Pixels of a decoded video frame, scaled to the canvas.
+    func pixels(of buffer: CMSampleBuffer) -> [UInt8]? {
+        guard let imageBuffer = CMSampleBufferGetImageBuffer(buffer) else { return nil }
+        var image: CGImage?
+        VTCreateCGImageFromCVPixelBuffer(imageBuffer, options: nil, imageOut: &image)
+        return image.flatMap(pixels(of:))
+    }
+
+    /// Pixels top row first, 4 bytes per pixel (R, G, B, unused).
+    func pixels(of image: CGImage) -> [UInt8]? {
+        guard let context, let data = context.data else { return nil }
+        context.clear(CGRect(x: 0, y: 0, width: width, height: height))
+        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        let buffer = UnsafeBufferPointer(start: data.assumingMemoryBound(to: UInt8.self), count: width * height * 4)
+        return Array(buffer)
+    }
+}
+
+/// Writes to disk in chunks of about 1 MB.
+private nonisolated final class BufferedFile {
+    private let handle: FileHandle
+    private var buffer = Data()
+
+    init(_ handle: FileHandle) { self.handle = handle }
+
+    func write(_ data: Data) throws {
+        buffer.append(data)
+        if buffer.count >= 1 << 20 { try flush() }
+    }
+
+    func close() throws {
+        try flush()
+        try handle.close()
+    }
+
+    private func flush() throws {
+        guard !buffer.isEmpty else { return }
+        try handle.write(contentsOf: buffer)
+        buffer.removeAll(keepingCapacity: true)
     }
 }

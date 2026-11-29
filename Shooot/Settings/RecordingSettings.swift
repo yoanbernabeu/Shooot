@@ -60,6 +60,16 @@ struct RecordingSettings: View {
             }
         }
         .formStyle(.grouped)
+        // The permission can change in System Settings while this window stays open.
+        .onAppear(perform: refreshMicrophoneStatus)
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            refreshMicrophoneStatus()
+        }
+    }
+
+    private func refreshMicrophoneStatus() {
+        let status = AVCaptureDevice.authorizationStatus(for: .audio)
+        microphoneDenied = status == .denied || status == .restricted
     }
 
     /// The microphone permission is only requested when the option is turned on.

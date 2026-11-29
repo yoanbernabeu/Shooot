@@ -1,0 +1,8 @@
+{
+  "Recording without microphone": { "fr": "Enregistrement sans micro", "es": "Grabando sin micrófono" },
+  "Allow Shooot in System Settings › Privacy & Security › Microphone.": { "fr": "Autorisez Shooot dans Réglages Système › Confidentialité et sécurité › Micro.", "es": "Permite Shooot en Ajustes del Sistema › Privacidad y seguridad › Micrófono." },
+  "The recording may be incomplete": { "fr": "L’enregistrement est peut-être incomplet", "es": "Puede que la grabación esté incompleta" },
+  "Saved to %@.": { "fr": "Enregistré dans %@.", "es": "Guardado en %@." },
+  "It's still in %@.": { "fr": "Il se trouve toujours dans %@.", "es": "Sigue estando en %@." },
+  "Couldn't add the recording to the history": { "fr": "Impossible d’ajouter l’enregistrement à l’historique", "es": "No se ha podido añadir la grabación al historial" }
+}

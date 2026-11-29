@@ -45,9 +45,21 @@ final class ScreenRecorder {
         }
     }
 
+    /// Why capture stopped without being asked to.
+    enum Interruption {
+        /// Writing the file failed (disk full…).
+        case failed(Error)
+        /// The stream stopped (display gone, system stopped it…).
+        case stopped(Error)
+        /// Every recorded window went away: closed, or perhaps only hidden or minimised.
+        case inactive
+    }
+
     let outputURL: URL
-    /// The stream or the file stopped on its own (window closed, display gone, disk full…).
-    var onUnexpectedStop: ((Error?) -> Void)?
+    /// The stream or the file stopped on its own. Also kept in `interruption`, for a stop
+    /// that happens before anyone listens (while starting).
+    var onUnexpectedStop: ((Interruption) -> Void)?
+    private(set) var interruption: Interruption?
 
     private var stream: SCStream?
     private var recording: SCRecordingOutput?
@@ -90,30 +102,37 @@ final class ScreenRecorder {
         return seconds
     }
 
-    /// Stops and waits for the file to be finalized (at most a few seconds).
-    func stop() async {
-        guard !isStopping else { return await waitForFinish() }
-        isStopping = true
-        if let stream { try? await stream.stopCapture() }
-        await waitForFinish()
+    /// Stops and waits for ScreenCaptureKit to finalise the file. Returns `false` if it never
+    /// confirmed within a generous delay: the file is then possibly incomplete, never deleted.
+    @discardableResult
+    func stop() async -> Bool {
+        if !isStopping {
+            isStopping = true
+            if let stream { try? await stream.stopCapture() }
+        }
+        let confirmed = await waitForFinish()
         stream = nil
+        return confirmed
     }
 
-    private func waitForFinish() async {
-        guard !isFinished else { return }
-        // Safety net: if ScreenCaptureKit never confirms (stream already dead), move on
-        // and let the caller check what made it to disk.
+    private func waitForFinish() async -> Bool {
+        guard !isFinished else { return isConfirmed }
+        // Safety net only: a long recording on a slow disk can take a while to close.
         let timeout = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(5))
-            self?.markFinished()
+            try? await Task.sleep(for: .seconds(30))
+            self?.markFinished(confirmed: false)
         }
         await withCheckedContinuation { finishWaiters.append($0) }
         timeout.cancel()
+        return isConfirmed
     }
 
-    private func markFinished() {
+    private var isConfirmed = false
+
+    private func markFinished(confirmed: Bool = true) {
         guard !isFinished else { return }
         isFinished = true
+        isConfirmed = confirmed
         let waiters = finishWaiters
         finishWaiters.removeAll()
         waiters.forEach { $0.resume() }
@@ -126,13 +145,18 @@ final class ScreenRecorder {
         case let .failed(error):
             failure = failure ?? error
             markFinished()
-            if !isStopping { onUnexpectedStop?(error) }
+            report(.failed(error))
         case let .streamStopped(error):
-            if !isStopping { onUnexpectedStop?(error) }
+            report(.stopped(error))
         case .inactive:
-            // Every recorded window was closed.
-            if !isStopping { onUnexpectedStop?(nil) }
+            report(.inactive)
         }
+    }
+
+    private func report(_ interruption: Interruption) {
+        guard !isStopping else { return }
+        if self.interruption == nil { self.interruption = interruption }
+        onUnexpectedStop?(interruption)
     }
 
     // MARK: - Filter
@@ -158,7 +182,11 @@ final class ScreenRecorder {
             configuration.width = size.width
             configuration.height = size.height
             configuration.ignoreShadowsSingleWindow = true
+            // H.264 and HEVC have no alpha: rounded corners are filled either way.
             configuration.shouldBeOpaque = true
+            // A window resized during the recording is scaled into the frame, not cropped.
+            configuration.scalesToFit = true
+            configuration.preservesAspectRatio = true
             return (filter, configuration)
         }
 

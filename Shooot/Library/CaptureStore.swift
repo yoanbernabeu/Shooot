@@ -100,6 +100,12 @@ final class CaptureStore {
         }
     }
 
+    /// Waits until every queued disk write is done (before quitting).
+    func waitForPendingWrites() async {
+        // Each entry is the last write of its capture, chained after the earlier ones.
+        for task in Array(writeTasks.values) { await task.value }
+    }
+
     /// Queues a write after the previous ones for the same capture.
     private func enqueueWrite(_ id: UUID, _ operation: @escaping @Sendable () -> Void) {
         let previous = writeTasks[id]

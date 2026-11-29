@@ -7,6 +7,9 @@ final class HUD {
 
     private var panel: NSPanel?
     private var dismissTask: Task<Void, Never>?
+    /// The countdown has its own panel and task: a message shown meanwhile doesn't cancel it.
+    private var countdownPanel: NSPanel?
+    private var countdownTask: Task<Void, Never>?
 
     struct Action {
         let title: LocalizedStringKey
@@ -21,22 +24,32 @@ final class HUD {
         }), interactive: action != nil, duration: duration)
     }
 
-    /// Self-timer countdown. Calls `completion` at zero (or `nil` if cancelled).
+    /// Self-timer countdown. Calls `completion` with `true` at zero, `false` if cancelled
+    /// (`cancelCountdown`, or a new countdown). Other messages don't interrupt it.
     func countdown(from seconds: Int, completion: @escaping (Bool) -> Void) {
-        dismissTask?.cancel()
+        cancelCountdown()
         let model = CountdownModel(remaining: seconds)
-        present(AnyView(CountdownView(model: model)), interactive: false, duration: nil, centered: true)
-        dismissTask = Task { [weak self] in
+        let panel = makePanel(AnyView(CountdownView(model: model)), interactive: false, centered: true)
+        countdownPanel = panel
+        countdownTask = Task { [weak self] in
             while model.remaining > 0 {
                 try? await Task.sleep(for: .seconds(1))
                 if Task.isCancelled { return completion(false) }
                 withAnimation(.snappy) { model.remaining -= 1 }
             }
-            self?.hide(animated: false)
+            panel.orderOut(nil)
+            if self?.countdownPanel === panel { self?.countdownPanel = nil }
             // Gives the panel time to disappear before freezing the screen.
             try? await Task.sleep(for: .milliseconds(80))
-            completion(true)
+            completion(!Task.isCancelled)
         }
+    }
+
+    func cancelCountdown() {
+        countdownTask?.cancel()
+        countdownTask = nil
+        countdownPanel?.orderOut(nil)
+        countdownPanel = nil
     }
 
     func hide(animated: Bool = true) {
@@ -52,10 +65,22 @@ final class HUD {
         }
     }
 
-    private func present(_ view: AnyView, interactive: Bool, duration: Double?, centered: Bool = false) {
+    private func present(_ view: AnyView, interactive: Bool, duration: Double?) {
         panel?.orderOut(nil)
         dismissTask?.cancel()
+        panel = makePanel(view, interactive: interactive, centered: false)
 
+        if let duration {
+            dismissTask = Task { [weak self] in
+                try? await Task.sleep(for: .seconds(duration))
+                guard !Task.isCancelled else { return }
+                self?.hide()
+            }
+        }
+    }
+
+    /// Builds and shows a HUD panel (at the top of the active screen, or centered).
+    private func makePanel(_ view: AnyView, interactive: Bool, centered: Bool) -> NSPanel {
         let host = NSHostingView(rootView: view.environment(\.colorScheme, .dark))
         host.sizingOptions = []
         let size = host.fittingSize
@@ -85,15 +110,7 @@ final class HUD {
             panel.animator().alphaValue = 1
             panel.animator().setFrameOrigin(origin)
         }
-        self.panel = panel
-
-        if let duration {
-            dismissTask = Task { [weak self] in
-                try? await Task.sleep(for: .seconds(duration))
-                guard !Task.isCancelled else { return }
-                self?.hide()
-            }
-        }
+        return panel
     }
 }
 

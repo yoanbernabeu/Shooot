@@ -18,6 +18,9 @@ final class RecordingController {
 
     var isRecording: Bool { phase == .recording }
 
+    /// Prefix of the temporary video files (cleaned up at launch).
+    private static let temporaryPrefix = "Shooot Recording "
+
     @ObservationIgnored private var recorder: ScreenRecorder?
     @ObservationIgnored private var target: RecordingTarget?
     @ObservationIgnored private var format: RecordingFormat = .mp4
@@ -27,10 +30,15 @@ final class RecordingController {
     @ObservationIgnored private var statusItem: RecordingStatusItem?
     @ObservationIgnored private var framePanel: RecordingFramePanel?
     @ObservationIgnored private var tickTask: Task<Void, Never>?
+    @ObservationIgnored private var encodeTask: Task<Void, Error>?
     @ObservationIgnored private var escapeHotkey: HotkeyCenter?
     @ObservationIgnored private var screenObserver: NSObjectProtocol?
     /// Why the recording stopped on its own, shown once it is saved.
     @ObservationIgnored private var interruption: String?
+    /// Stop asked while ScreenCaptureKit was still starting: stops as soon as it runs.
+    @ObservationIgnored private var stopRequested = false
+    /// Quitting: no GIF encoding, no alerts, only save what was recorded.
+    @ObservationIgnored private var quitting = false
     /// Called once the controller is idle again (quit during a recording).
     @ObservationIgnored private var whenIdle: [() -> Void] = []
 
@@ -43,8 +51,10 @@ final class RecordingController {
         switch phase {
         case .idle: CaptureController.shared.selectForRecording(format)
         case .countdown: cancelCountdown()
+        // Pressed again before the first frame: stop right after it starts.
+        case .starting: stopRequested = true
         case .recording: stop()
-        case .starting, .finishing, .encoding:
+        case .finishing, .encoding:
             HUD.shared.show(symbol: "record.circle", title: "Finishing the recording…")
         }
     }
@@ -55,6 +65,7 @@ final class RecordingController {
         self.target = target
         self.format = format
         interruption = nil
+        stopRequested = false
         switch target {
         case let .window(info, _):
             appName = info.appName
@@ -78,6 +89,7 @@ final class RecordingController {
         hotkey.register(keyCode: UInt32(kVK_Escape), modifiers: 0) { [weak self] in self?.cancelCountdown() }
         escapeHotkey = hotkey
         HUD.shared.countdown(from: 3) { [weak self] completed in
+            // Cancelled meanwhile (Escape, shortcut, quit): the phase is no longer `.countdown`.
             guard let self, phase == .countdown else { return }
             escapeHotkey = nil
             if completed { startRecording() } else { reset() }
@@ -86,8 +98,9 @@ final class RecordingController {
 
     private func cancelCountdown() {
         guard phase == .countdown else { return }
-        // Hiding the countdown calls its completion with `false`.
-        HUD.shared.hide()
+        HUD.shared.cancelCountdown()
+        // Back to idle right away: even a countdown about to complete can't start any more.
+        reset()
     }
 
     /// Stops and saves. Safe to call more than once.
@@ -98,30 +111,51 @@ final class RecordingController {
         statusItem?.showProcessing(progress: nil)
         stopWatching()
         Task {
+            // Unconfirmed (ScreenCaptureKit never closed the file): read back like any other,
+            // and kept as is if it can't be read.
             await recorder.stop()
             await finish(recorder)
         }
     }
 
     /// Quit requested: stops and saves the recording in progress, then calls `done`.
-    /// Returns `false` when there is nothing to wait for.
+    /// A GIF being encoded is abandoned and the video kept. Returns `false` when there is
+    /// nothing to wait for.
     func finishBeforeQuit(_ done: @escaping () -> Void) -> Bool {
         switch phase {
-        case .idle, .starting:
+        case .idle:
             return false
         case .countdown:
             cancelCountdown()
             return false
-        case .recording, .finishing, .encoding:
+        case .starting, .recording, .finishing, .encoding:
+            quitting = true
             whenIdle.append {
-                // Lets the library finish writing the thumbnail.
                 Task {
-                    try? await Task.sleep(for: .milliseconds(600))
+                    // The thumbnail and the project must be on disk before the app goes.
+                    await CaptureStore.shared.waitForPendingWrites()
                     done()
                 }
             }
-            stop()
+            switch phase {
+            case .starting: stopRequested = true
+            case .recording: stop()
+            case .encoding: encodeTask?.cancel()
+            default: break
+            }
             return true
+        }
+    }
+
+    /// Removes temporary videos left by a crash (unreadable without their final index).
+    static func removeStaleTemporaryFiles() {
+        let folder = FileManager.default.temporaryDirectory
+        let temporaryPrefix = temporaryPrefix
+        Task.detached(priority: .utility) {
+            let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+            for file in files where file.lastPathComponent.hasPrefix(temporaryPrefix) {
+                try? FileManager.default.removeItem(at: file)
+            }
         }
     }
 
@@ -132,30 +166,30 @@ final class RecordingController {
         phase = .starting
         let preferences = Preferences.shared
         let isGIF = format == .gif
-        let microphoneAllowed = AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
-        let options = RecordingOptions(
-            // GIF: sampled down to 15 fps afterwards; audio is pointless.
-            frameRate: isGIF ? 30 : preferences.recordFrameRate,
-            codec: isGIF ? .h264 : preferences.recordCodec,
-            showsCursor: preferences.recordShowCursor,
-            showsClicks: preferences.recordShowClicks,
-            systemAudio: !isGIF && preferences.recordSystemAudio,
-            microphone: !isGIF && preferences.recordMicrophone && microphoneAllowed
-        )
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("Shooot Recording \(UUID().uuidString).mp4")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(Self.temporaryPrefix)\(UUID().uuidString).mp4")
         let recorder = ScreenRecorder(outputURL: url)
-        recorder.onUnexpectedStop = { [weak self] error in
-            self?.interrupt(error.map { $0.localizedDescription } ?? String(localized: "The window was closed."))
-        }
+        recorder.onUnexpectedStop = { [weak self] interruption in self?.handle(interruption) }
         self.recorder = recorder
 
         Task { [weak self] in
+            let microphone = !isGIF && preferences.recordMicrophone ? await Self.microphoneAccess() : false
+            let options = RecordingOptions(
+                // GIF: sampled down to 15 fps afterwards; audio is pointless.
+                frameRate: isGIF ? 30 : preferences.recordFrameRate,
+                codec: isGIF ? .h264 : preferences.recordCodec,
+                showsCursor: preferences.recordShowCursor,
+                showsClicks: preferences.recordShowClicks,
+                systemAudio: !isGIF && preferences.recordSystemAudio,
+                microphone: microphone
+            )
             do {
                 try await recorder.start(target, options: options)
             } catch {
                 try? FileManager.default.removeItem(at: url)
-                self?.reset()
-                self?.presentFailure(error)
+                guard let self else { return }
+                let quitting = quitting
+                reset()
+                if !quitting { presentFailure(error) }
                 return
             }
             guard let self else { return }
@@ -164,6 +198,41 @@ final class RecordingController {
             elapsedSeconds = 0
             statusItem = RecordingStatusItem { [weak self] in self?.stop() }
             startWatching()
+            // Asked to stop, or the stream already died, while it was starting.
+            if stopRequested {
+                stop()
+            } else if let early = recorder.interruption {
+                handle(early)
+            }
+        }
+    }
+
+    /// Microphone allowed? Asks the first time; otherwise records without it and says so.
+    private static func microphoneAccess() async -> Bool {
+        switch AVCaptureDevice.authorizationStatus(for: .audio) {
+        case .authorized:
+            return true
+        case .notDetermined:
+            if await AVCaptureDevice.requestAccess(for: .audio) { return true }
+        default:
+            break
+        }
+        HUD.shared.show(
+            symbol: "mic.slash", title: "Recording without microphone",
+            detail: String(localized: "Allow Shooot in System Settings › Privacy & Security › Microphone."), duration: 4
+        )
+        return false
+    }
+
+    private func handle(_ interruption: ScreenRecorder.Interruption) {
+        switch interruption {
+        case let .failed(error), let .stopped(error):
+            interrupt(error.localizedDescription)
+        case .inactive:
+            // Also sent for a minimised or hidden window: only a window that is really gone stops it.
+            if case let .window(info, _) = target, !Self.windowExists(info.window.windowID) {
+                interrupt(String(localized: "The window was closed."))
+            }
         }
     }
 
@@ -209,6 +278,7 @@ final class RecordingController {
         framePanel = nil
     }
 
+    /// Minimised windows stay in the list; closed ones leave it.
     private static func windowExists(_ id: CGWindowID) -> Bool {
         let list = CGWindowListCopyWindowInfo([.optionIncludingWindow], id) as? [[String: Any]] ?? []
         return !list.isEmpty
@@ -216,23 +286,37 @@ final class RecordingController {
 
     // MARK: - Saving
 
+    /// Message shown once everything is done: several problems become one HUD.
+    private struct Notice {
+        var symbol: String
+        var title: LocalizedStringResource
+        var detail: String?
+        var action: HUD.Action?
+        /// Higher wins the title when several notices are combined.
+        var priority: Int
+    }
+
     private func finish(_ recorder: ScreenRecorder) async {
+        var notices: [Notice] = []
+        if let interruption {
+            notices.append(Notice(symbol: "stop.circle", title: "Recording stopped", detail: interruption, priority: 1))
+        }
         let videoURL = recorder.outputURL
         let asset = AVURLAsset(url: videoURL)
         let duration = (try? await asset.load(.duration).seconds) ?? 0
         let frame = await Self.firstFrame(of: asset)
-        // Nothing usable on disk (stopped before the first frame, disk full…).
+
         guard duration.isFinite, duration > 0, let frame, let target else {
-            try? FileManager.default.removeItem(at: videoURL)
-            let detail = recorder.failure?.localizedDescription ?? interruption
+            // Never thrown away: whatever reached the disk goes to the captures folder.
+            notices.append(await keepUnreadable(videoURL, recorder: recorder))
             reset()
-            HUD.shared.show(symbol: "exclamationmark.triangle", title: "Couldn't save the recording", detail: detail)
+            present(notices)
             return
         }
 
         var media = videoURL
         var format = format
-        if format == .gif {
+        if format == .gif && !quitting {
             phase = .encoding
             statusItem?.showProcessing(progress: 0)
             let gifURL = videoURL.deletingPathExtension().appendingPathExtension("gif")
@@ -242,6 +326,7 @@ final class RecordingController {
                     Task { @MainActor in RecordingController.shared.statusItem?.showProcessing(progress: progress) }
                 }
             }
+            encodeTask = encoding
             do {
                 try await encoding.value
                 try? FileManager.default.removeItem(at: videoURL)
@@ -249,28 +334,64 @@ final class RecordingController {
             } catch {
                 // Keep the video rather than lose the recording.
                 format = .mp4
-                HUD.shared.show(symbol: "exclamationmark.triangle", title: "Couldn't create the GIF", detail: String(localized: "The recording was kept as a video."))
+                if !quitting {
+                    notices.append(Notice(
+                        symbol: "exclamationmark.triangle", title: "Couldn't create the GIF",
+                        detail: String(localized: "The recording was kept as a video."), priority: 2
+                    ))
+                }
             }
+            encodeTask = nil
+        } else if format == .gif {
+            format = .mp4
         }
 
-        deliver(media: media, format: format, duration: duration, frame: frame, target: target)
+        notices += await deliver(media: media, format: format, duration: duration, frame: frame, target: target)
         reset()
-        if let interruption {
-            HUD.shared.show(symbol: "stop.circle", title: "Recording stopped", detail: interruption, duration: 4)
-        }
+        present(notices)
     }
 
-    private func deliver(media: URL, format: RecordingFormat, duration: Double, frame: CGImage, target: RecordingTarget) {
+    /// The file can't be read back (stopped before the first frame, interrupted write…):
+    /// moved to the captures folder if it holds anything, so nothing recorded is lost.
+    private func keepUnreadable(_ url: URL, recorder: ScreenRecorder) async -> Notice {
+        let size = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int) ?? 0
+        let failure = recorder.failure?.localizedDescription
+        guard size > 0 else {
+            // Nothing was written at all.
+            try? FileManager.default.removeItem(at: url)
+            return Notice(symbol: "exclamationmark.triangle", title: "Couldn't save the recording", detail: failure, priority: 3)
+        }
+        let destination = CaptureOutput.recordingURL(format: .mp4, kind: target?.kind ?? .screen, app: appName, window: windowTitle)
+        do {
+            try await Task.detached { try FileManager.default.moveItem(at: url, to: destination) }.value
+        } catch {
+            return Notice(
+                symbol: "exclamationmark.triangle", title: "Couldn't save the recording",
+                detail: String(localized: "It's still in \(url.deletingLastPathComponent().path)."), priority: 3
+            )
+        }
+        return Notice(
+            symbol: "exclamationmark.triangle", title: "The recording may be incomplete",
+            detail: [String(localized: "Saved to \(CaptureOutput.friendlyPath(destination.deletingLastPathComponent())))."), failure]
+                .compactMap { $0 }.joined(separator: " "),
+            action: HUD.Action(title: "Show") { NSWorkspace.shared.activateFileViewerSelecting([destination]) },
+            priority: 3
+        )
+    }
+
+    private func deliver(media: URL, format: RecordingFormat, duration: Double, frame: CGImage, target: RecordingTarget) async -> [Notice] {
         let preferences = Preferences.shared
+        var notices: [Notice] = []
         var exportURL: URL?
         if preferences.saveToFolder {
             let destination = CaptureOutput.recordingURL(format: format, kind: target.kind, app: appName, window: windowTitle)
             do {
-                // APFS: a clone, no extra disk space until one of the copies changes.
-                try FileManager.default.copyItem(at: media, to: destination)
+                // Off the main thread: on an external or network drive this is a real copy
+                // (on APFS, a clone that costs no disk space).
+                try await Task.detached { try FileManager.default.copyItem(at: media, to: destination) }.value
                 exportURL = destination
             } catch {
-                HUD.shared.show(symbol: "exclamationmark.triangle", title: "Couldn't save the recording", detail: error.localizedDescription)
+                notices.append(Notice(symbol: "exclamationmark.triangle", title: "Couldn't save the recording", detail: error.localizedDescription, priority: 3))
             }
         }
 
@@ -280,11 +401,18 @@ final class RecordingController {
         do {
             id = try CaptureStore.shared.addRecording(media: media, info: info, firstFrame: frame, scale: scale, kind: target.kind, exportURL: exportURL)
         } catch {
-            try? FileManager.default.removeItem(at: media)
-            if exportURL == nil {
-                HUD.shared.show(symbol: "exclamationmark.triangle", title: "Couldn't save the recording", detail: error.localizedDescription)
+            if let exportURL {
+                // The copy in the folder is the recording now.
+                try? FileManager.default.removeItem(at: media)
+                notices.append(Notice(
+                    symbol: "exclamationmark.triangle", title: "Couldn't add the recording to the history",
+                    detail: error.localizedDescription,
+                    action: HUD.Action(title: "Show") { NSWorkspace.shared.activateFileViewerSelecting([exportURL]) }, priority: 3
+                ))
+            } else {
+                notices.append(Notice(symbol: "exclamationmark.triangle", title: "Couldn't save the recording", detail: error.localizedDescription, priority: 3))
             }
-            return
+            return notices
         }
 
         if preferences.copyToClipboard, let url = exportURL ?? CaptureStore.shared.mediaURL(id) {
@@ -294,8 +422,21 @@ final class RecordingController {
         if preferences.showOverlay {
             CaptureController.shared.showRecording(result, fileURL: exportURL, projectID: id, recording: info)
         } else if !preferences.copyToClipboard && !preferences.saveToFolder {
-            HUD.shared.show(symbol: "clock.arrow.circlepath", title: "Saved to history")
+            notices.append(Notice(symbol: "clock.arrow.circlepath", title: "Saved to history", priority: 0))
         }
+        return notices
+    }
+
+    /// One HUD for everything: the most important title, every detail.
+    private func present(_ notices: [Notice]) {
+        guard let main = notices.max(by: { $0.priority < $1.priority }) else { return }
+        let details = notices.sorted { $0.priority > $1.priority }.compactMap(\.detail).filter { !$0.isEmpty }
+        let action = main.action ?? notices.first(where: { $0.action != nil })?.action
+        HUD.shared.show(
+            symbol: main.symbol, title: main.title,
+            detail: details.isEmpty ? nil : details.joined(separator: " "),
+            action: action, duration: notices.count > 1 || action != nil ? 6 : 4
+        )
     }
 
     /// Size of the recorded content, in points.
@@ -320,6 +461,9 @@ final class RecordingController {
         recorder = nil
         target = nil
         startDate = nil
+        encodeTask = nil
+        stopRequested = false
+        quitting = false
         elapsedSeconds = 0
         phase = .idle
         let callbacks = whenIdle
