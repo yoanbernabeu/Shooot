@@ -150,3 +150,15 @@ import Testing
         #expect(sampler.finish() == 1)
     }
 }
+
+@Suite struct MicrophoneChoiceTests {
+    @Test func keepsTheChosenMicrophoneWhileConnected() {
+        #expect(RecordingMath.microphoneID(preferred: "usb", available: ["built-in", "usb"], systemDefault: "built-in") == "usb")
+    }
+
+    @Test func fallsBackToTheDefaultWhenUnplugged() {
+        #expect(RecordingMath.microphoneID(preferred: "usb", available: ["built-in"], systemDefault: "built-in") == "built-in")
+        #expect(RecordingMath.microphoneID(preferred: nil, available: ["built-in"], systemDefault: "built-in") == "built-in")
+        #expect(RecordingMath.microphoneID(preferred: "usb", available: [], systemDefault: nil) == nil)
+    }
+}

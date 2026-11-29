@@ -111,6 +111,8 @@ final class Preferences {
     var recordCountdown: Bool { didSet { defaults.set(recordCountdown, forKey: "recordCountdown") } }
     var recordSystemAudio: Bool { didSet { defaults.set(recordSystemAudio, forKey: "recordSystemAudio") } }
     var recordMicrophone: Bool { didSet { defaults.set(recordMicrophone, forKey: "recordMicrophone") } }
+    /// Chosen microphone (`uniqueID`); `nil` = the system default.
+    var recordMicrophoneID: String? { didSet { defaults.set(recordMicrophoneID, forKey: "recordMicrophoneID") } }
     var gifSize: GIFSize { didSet { defaults.set(gifSize.rawValue, forKey: "gifSize") } }
 
     /// Shortcuts macOS refused (already taken by another app or not allowed).
@@ -190,6 +192,7 @@ final class Preferences {
         recordCountdown = defaults.bool(forKey: "recordCountdown")
         recordSystemAudio = defaults.bool(forKey: "recordSystemAudio")
         recordMicrophone = defaults.bool(forKey: "recordMicrophone")
+        recordMicrophoneID = defaults.string(forKey: "recordMicrophoneID")
         gifSize = GIFSize(rawValue: defaults.integer(forKey: "gifSize")) ?? .medium
         lastAnnotationStyle = defaults.data(forKey: "lastAnnotationStyle").flatMap { try? JSONDecoder().decode(AnnotationStyle.self, from: $0) }
         savedStyles = defaults.data(forKey: "savedStyles").flatMap { try? JSONDecoder().decode([NamedStyle].self, from: $0) } ?? []

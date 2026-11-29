@@ -127,12 +127,22 @@ final class SelectionView: NSView {
         guard visible else { return }
         let host = ModeBarHostingView(rootView: ModeBar(model: model))
         host.sizingOptions = []
-        let size = host.fittingSize
-        // At the bottom, above the help: the top of the screen (tabs, toolbars) stays selectable.
-        host.frame = CGRect(x: (bounds.midX - size.width / 2).rounded(), y: 52, width: size.width, height: size.height)
         addSubview(host)
         modeBarHost = host
+        layoutModeBar()
+        // The bar grows or shrinks (microphone list, video ⇄ GIF): re-laid out once SwiftUI updated.
+        model.onResize = { [weak self] in
+            Task { @MainActor in self?.layoutModeBar() }
+        }
         refresh()
+    }
+
+    private func layoutModeBar() {
+        guard let host = modeBarHost else { return }
+        let size = host.fittingSize
+        // At the bottom, above the help: the top of the screen (tabs, toolbars) stays selectable.
+        // Anchored by its bottom edge, so the microphone list opens upward.
+        host.frame = CGRect(x: (bounds.midX - size.width / 2).rounded(), y: 52, width: size.width, height: size.height)
     }
 
     func updateWindows(_ windows: [WindowInfo]) {
@@ -346,10 +356,18 @@ final class SelectionView: NSView {
             modeBar.select(mode)
             return
         }
-        // Recording: Tab switches between video and GIF.
+        // Recording: Tab switches between video and GIF; A and M (as typed, whatever the
+        // layout) toggle computer audio and the microphone for videos.
         if let modeBar, modeBar.format != nil, event.keyCode == 48 {
             modeBar.toggleFormat()
             return
+        }
+        if let modeBar, modeBar.format == .mp4, event.modifierFlags.intersection(.deviceIndependentFlagsMask).isEmpty {
+            switch event.charactersIgnoringModifiers?.lowercased() {
+            case "a": return modeBar.toggleSystemAudio()
+            case "m": return modeBar.toggleMicrophone()
+            default: break
+            }
         }
         // "C": copies the color of the pixel targeted by the loupe, in the colour picker's format.
         if event.charactersIgnoringModifiers?.lowercased() == "c", event.modifierFlags.intersection(.deviceIndependentFlagsMask).isEmpty,

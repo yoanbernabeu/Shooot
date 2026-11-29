@@ -29,6 +29,7 @@ final class RecordingController {
     @ObservationIgnored private var startDate: Date?
     @ObservationIgnored private var statusItem: RecordingStatusItem?
     @ObservationIgnored private var framePanel: RecordingFramePanel?
+    @ObservationIgnored private var clickHighlighter: ClickHighlighter?
     @ObservationIgnored private var tickTask: Task<Void, Never>?
     @ObservationIgnored private var encodeTask: Task<Void, Error>?
     @ObservationIgnored private var escapeHotkey: HotkeyCenter?
@@ -170,6 +171,16 @@ final class RecordingController {
         let recorder = ScreenRecorder(outputURL: url)
         recorder.onUnexpectedStop = { [weak self] interruption in self?.handle(interruption) }
         self.recorder = recorder
+        // Click rings: drawn by Shooot over the display, so they show clearly in the video.
+        // Window recordings capture the window alone: the native click effect is used there.
+        var highlighter: ClickHighlighter?
+        if preferences.recordShowClicks {
+            if case .window = target {} else {
+                highlighter = ClickHighlighter(screen: target.screen)
+                highlighter?.show()
+            }
+        }
+        clickHighlighter = highlighter
 
         Task { [weak self] in
             let microphone = !isGIF && preferences.recordMicrophone ? await Self.microphoneAccess() : false
@@ -180,7 +191,9 @@ final class RecordingController {
                 showsCursor: preferences.recordShowCursor,
                 showsClicks: preferences.recordShowClicks,
                 systemAudio: !isGIF && preferences.recordSystemAudio,
-                microphone: microphone
+                microphone: microphone,
+                microphoneID: microphone ? AudioInputs.resolvedID(preferred: preferences.recordMicrophoneID) : nil,
+                clickOverlayWindowID: highlighter?.windowID
             )
             do {
                 try await recorder.start(target, options: options)
@@ -197,6 +210,7 @@ final class RecordingController {
             startDate = .now
             elapsedSeconds = 0
             statusItem = RecordingStatusItem { [weak self] in self?.stop() }
+            clickHighlighter?.start()
             startWatching()
             // Asked to stop, or the stream already died, while it was starting.
             if stopRequested {
@@ -276,6 +290,8 @@ final class RecordingController {
         screenObserver = nil
         framePanel?.orderOut(nil)
         framePanel = nil
+        clickHighlighter?.stop()
+        clickHighlighter = nil
     }
 
     /// Minimised windows stay in the list; closed ones leave it.

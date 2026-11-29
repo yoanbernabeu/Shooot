@@ -32,6 +32,11 @@ struct RecordingOptions {
     var showsClicks: Bool
     var systemAudio: Bool
     var microphone: Bool
+    /// Microphone `uniqueID`; `nil` = the system default.
+    var microphoneID: String?
+    /// Shooot's click-ring overlay: the only Shooot window kept in a display recording.
+    /// Without it (window recordings), the native, subtler click effect is used.
+    var clickOverlayWindowID: CGWindowID?
 }
 
 /// One recording on ScreenCaptureKit, written straight to an MP4 by `SCRecordingOutput`
@@ -171,8 +176,8 @@ final class ScreenRecorder {
         configuration.capturesAudio = options.systemAudio
         configuration.excludesCurrentProcessAudio = true
         configuration.captureMicrophone = options.microphone
-        if options.microphone, let device = AVCaptureDevice.default(for: .audio) {
-            configuration.microphoneCaptureDeviceID = device.uniqueID
+        if options.microphone, let id = options.microphoneID ?? AVCaptureDevice.default(for: .audio)?.uniqueID {
+            configuration.microphoneCaptureDeviceID = id
         }
 
         if case let .window(info, _) = target {
@@ -198,9 +203,14 @@ final class ScreenRecorder {
         }
         let ownPID = ProcessInfo.processInfo.processIdentifier
         let ownApps = content.applications.filter { $0.processID == ownPID }
+        // Every Shooot window stays out of the video, except the click rings.
+        let overlay = options.clickOverlayWindowID.flatMap { id in content.windows.first { $0.windowID == id } }
+        if overlay != nil { configuration.showMouseClicks = false }
         let filter = ownApps.isEmpty
-            ? SCContentFilter(display: display, excludingWindows: content.windows.filter { $0.owningApplication?.processID == ownPID })
-            : SCContentFilter(display: display, excludingApplications: ownApps, exceptingWindows: [])
+            ? SCContentFilter(display: display, excludingWindows: content.windows.filter {
+                $0.owningApplication?.processID == ownPID && $0.windowID != overlay?.windowID
+            })
+            : SCContentFilter(display: display, excludingApplications: ownApps, exceptingWindows: overlay.map { [$0] } ?? [])
         let scale = screen.backingScaleFactor
 
         var points = screen.frame.size

@@ -5,13 +5,19 @@ import SwiftUI
 struct RecordingSettings: View {
     @Bindable private var preferences = Preferences.shared
     @State private var microphoneDenied = AVCaptureDevice.authorizationStatus(for: .audio) == .denied
+    @State private var microphones: [AudioInputs.Device] = []
 
     var body: some View {
         Form {
             Section {
                 Toggle("Count down before recording", isOn: $preferences.recordCountdown)
                 Toggle("Show the pointer", isOn: $preferences.recordShowCursor)
-                Toggle("Highlight clicks", isOn: $preferences.recordShowClicks)
+                VStack(alignment: .leading, spacing: 2) {
+                    Toggle("Show clicks", isOn: $preferences.recordShowClicks)
+                    Text("Draws a ring where you click, in the video.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
             } footer: {
                 Text("Press the recording shortcut again, or click the timer in the menu bar, to stop.")
                     .font(.caption)
@@ -43,6 +49,12 @@ struct RecordingSettings: View {
             Section {
                 Toggle("Record system audio", isOn: $preferences.recordSystemAudio)
                 Toggle("Record microphone", isOn: microphone)
+                if preferences.recordMicrophone {
+                    Picker("Microphone", selection: microphoneDevice) {
+                        Text("System Default").tag(String?.none)
+                        ForEach(microphones) { Text(verbatim: $0.name).tag(String?.some($0.id)) }
+                    }
+                }
                 if microphoneDenied {
                     LabeledContent {
                         Button("Open System Settings…", action: openMicrophoneSettings)
@@ -70,6 +82,16 @@ struct RecordingSettings: View {
     private func refreshMicrophoneStatus() {
         let status = AVCaptureDevice.authorizationStatus(for: .audio)
         microphoneDenied = status == .denied || status == .restricted
+        microphones = AudioInputs.devices()
+    }
+
+    /// A chosen microphone that is unplugged shows as the system default (and is used as such).
+    private var microphoneDevice: Binding<String?> {
+        Binding {
+            preferences.recordMicrophoneID.flatMap { id in microphones.contains { $0.id == id } ? id : nil }
+        } set: {
+            preferences.recordMicrophoneID = $0
+        }
     }
 
     /// The microphone permission is only requested when the option is turned on.

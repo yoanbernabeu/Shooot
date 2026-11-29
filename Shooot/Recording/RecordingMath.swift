@@ -114,6 +114,22 @@ nonisolated enum RecordingMath {
         return String(format: "%d:%02d", minutes, secs)
     }
 
+    // MARK: - Audio
+
+    /// Microphone to record: the preferred one if it is still connected, otherwise the
+    /// system default (`nil` lets ScreenCaptureKit pick it).
+    static func microphoneID(preferred: String?, available: [String], systemDefault: String?) -> String? {
+        if let preferred, available.contains(preferred) { return preferred }
+        return systemDefault
+    }
+
+    // MARK: - Click highlight
+
+    /// Ring drawn at a click: grows from `startScale` to full size while fading out.
+    static let clickRingRadius: CGFloat = 22
+    static let clickRingDuration: Double = 0.35
+    static let clickRingStartScale: CGFloat = 0.35
+
     // MARK: - Files
 
     /// File name for a recording, `index` >= 2 for the next free name ("Name 2.mp4").
