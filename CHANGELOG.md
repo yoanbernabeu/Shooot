@@ -2,6 +2,30 @@
 
 All notable changes to Shooot. Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.3.0 — 2026-11-29
+
+### Added
+
+- Video studio: turn a recording into a polished demo, on your Mac. Open it with Edit on the quick-access card or from the history.
+- Automatic zooms that follow your clicks and typing; move, resize or retarget any zoom on the timeline.
+- A smoother, larger cursor redrawn with click rings, and subtle motion blur on zooms and fast moves.
+- Frames for 16:9, 9:16, 1:1 or the original size, with backgrounds, padding, corners and shadow. Fill keeps the action in view when a landscape recording goes vertical.
+- A timeline to split, trim and speed up from 1.5× to 4×, with undo for every change.
+- Export to MP4 up to 4K and 60 fps, or to GIF, saved and copied like your captures.
+- Camera in recordings: pick the built-in camera, your iPhone or a USB webcam in the viewfinder bar (C). A bubble shows you on screen and stays movable in the studio.
+- Keystrokes: shortcuts can be shown on screen in the studio. Only shortcuts are recorded, never the text you type.
+- Captions transcribed on your Mac, editable in the studio, burned into the video or saved as an .srt file.
+- Recordings stay editable in the studio from the history, and recordings polished there are never removed by history clean-up.
+- Settings › Recording: prepare recordings for the Video studio (on by default) and open the studio after each recording.
+
+### Changed
+
+- In the video viewfinder, C now turns the camera on or off.
+
+### Fixed
+
+- Installing or updating with Homebrew no longer shows deprecation warnings.
+
 ## 0.2.1 — 2026-11-29
 
 ### Fixed

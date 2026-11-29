@@ -46,7 +46,7 @@ targets:
         PRODUCT_NAME: Shooot
         SHOOOT_DISPLAY_NAME: Shooot
         # Overridden by CI from the release tag (v1.2.3 -> 1.2.3) and the run number.
-        MARKETING_VERSION: "0.2.1"
+        MARKETING_VERSION: "0.3.0"
         CURRENT_PROJECT_VERSION: "1"
         SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
         SWIFT_APPROACHABLE_CONCURRENCY: YES
