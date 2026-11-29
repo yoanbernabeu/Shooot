@@ -31,6 +31,8 @@ final class Preferences {
     var showToolLabels: Bool { didSet { defaults.set(showToolLabels, forKey: "showToolLabels") } }
     /// The area stays adjustable (arrows, drag) until Return.
     var confirmSelection: Bool { didSet { defaults.set(confirmSelection, forKey: "confirmSelection") } }
+    /// Text format of the colour picker (Tab cycles through formats during a pick).
+    var colorFormat: ColorFormat { didSet { defaults.set(colorFormat.rawValue, forKey: "colorFormat") } }
     /// Fixed area sizes, one per line ("1280×800"), cycled with the F key.
     var areaPresets: String { didSet { defaults.set(areaPresets, forKey: "areaPresets") } }
 
@@ -145,6 +147,7 @@ final class Preferences {
         hideDesktopIcons = defaults.bool(forKey: "hideDesktopIcons")
         showToolLabels = defaults.bool(forKey: "showToolLabels")
         confirmSelection = defaults.bool(forKey: "confirmSelection")
+        colorFormat = defaults.string(forKey: "colorFormat").flatMap(ColorFormat.init) ?? .hex
         areaPresets = defaults.string(forKey: "areaPresets") ?? "1280×800\n1440×900\n1920×1080\n800×600"
         annotateBeforeSharing = defaults.bool(forKey: "annotateBeforeSharing")
         bakeRedactions = defaults.bool(forKey: "bakeRedactions")
@@ -269,7 +272,7 @@ enum Retention: String, CaseIterable, Identifiable {
 // MARK: - Shortcuts
 
 enum ShortcutAction: String, CaseIterable, Identifiable {
-    case allInOne, captureArea, captureScreen, captureWindow, captureScrolling, captureText, retakeArea, annotateLatest, openHistory
+    case allInOne, captureArea, captureScreen, captureWindow, captureScrolling, captureText, pickColor, retakeArea, annotateLatest, openHistory
 
     var id: String { rawValue }
 
@@ -281,6 +284,7 @@ enum ShortcutAction: String, CaseIterable, Identifiable {
         case .captureWindow: "Capture window"
         case .captureScrolling: "Scrolling capture"
         case .captureText: "Capture text"
+        case .pickColor: "Pick colour"
         case .retakeArea: "Capture previous area"
         case .annotateLatest: "Annotate latest capture"
         case .openHistory: "Open history"
@@ -296,6 +300,8 @@ enum ShortcutAction: String, CaseIterable, Identifiable {
             .captureWindow: Shortcut(keyCode: UInt32(kVK_ANSI_6), modifiers: commandShift),
             .captureScrolling: Shortcut(keyCode: UInt32(kVK_ANSI_7), modifiers: commandShift),
             .captureText: Shortcut(keyCode: UInt32(kVK_ANSI_8), modifiers: commandShift),
+            // ⌃⇧⌘C: "C" for colour, in the ⌃⇧⌘ family of the all-in-one; ⇧⌘C belongs to apps.
+            .pickColor: Shortcut(keyCode: UInt32(kVK_ANSI_C), modifiers: commandShift | UInt32(controlKey)),
             .retakeArea: Shortcut(keyCode: UInt32(kVK_ANSI_9), modifiers: commandShift),
             .openHistory: Shortcut(keyCode: UInt32(kVK_ANSI_0), modifiers: commandShift),
         ]

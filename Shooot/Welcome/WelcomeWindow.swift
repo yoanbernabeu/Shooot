@@ -44,7 +44,10 @@ final class WelcomeWindowController {
 private struct WelcomeView: View {
     let onDone: () -> Void
     @State private var isGranted = ScreenPermission.isGranted
-    @State private var didRequest = false
+    @State private var hasRequested = ScreenPermission.hasRequested
+    @State private var didOpenSettings = false
+    /// Asked during this session: coming back to Shooot then likely means a visit to System Settings.
+    @State private var isAwaitingReturn = false
 
     private var version: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
@@ -65,7 +68,7 @@ private struct WelcomeView: View {
             Viewfinder()
                 .padding(.bottom, 12)
 
-            InfoRow(title: "Screen Recording", subtitle: isGranted ? "Allowed" : "Required to capture") {
+            InfoRow(title: "Screen Recording", subtitle: permissionStatus) {
                 permissionAccessory
             }
             do {
@@ -117,12 +120,24 @@ private struct WelcomeView: View {
         .padding(.top, 40)
         .padding(.bottom, 24)
         .frame(width: 480)
+        // Back from System Settings (or from the system prompt): offer the relaunch macOS may need.
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            if isAwaitingReturn && !isGranted { didOpenSettings = true }
+        }
         .task {
             while !Task.isCancelled {
                 isGranted = ScreenPermission.isGranted
                 try? await Task.sleep(for: .seconds(1))
             }
         }
+    }
+
+    private var permissionStatus: LocalizedStringKey {
+        if isGranted { return "Allowed" }
+        // macOS often applies the permission only once the app has relaunched.
+        if didOpenSettings { return "Turned it on? Relaunch to finish." }
+        if hasRequested { return "Turn it on in System Settings" }
+        return "Required to capture"
     }
 
     @ViewBuilder
@@ -136,12 +151,19 @@ private struct WelcomeView: View {
                 Circle()
                     .fill(Theme.signal)
                     .frame(width: 7, height: 7)
-                if didRequest {
+                if didOpenSettings {
                     Button("Relaunch Shooot") { AppRelauncher.relaunch() }
-                } else {
-                    Button("Allow…") {
+                } else if hasRequested {
+                    Button("Open Settings…") {
                         ScreenPermission.openSettings()
-                        didRequest = true
+                        didOpenSettings = true
+                    }
+                } else {
+                    // First time: the system prompt explains and links to System Settings itself.
+                    Button("Allow…") {
+                        ScreenPermission.request()
+                        hasRequested = true
+                        isAwaitingReturn = true
                     }
                 }
             }

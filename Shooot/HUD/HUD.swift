@@ -13,10 +13,10 @@ final class HUD {
         let perform: () -> Void
     }
 
-    /// Short message: icon, title, optional detail, optional action.
-    func show(symbol: String, title: LocalizedStringResource, detail: String? = nil, action: Action? = nil, duration: Double = 2.4) {
+    /// Short message: icon (or colour swatch), title, optional detail, optional action.
+    func show(symbol: String, title: LocalizedStringResource, detail: String? = nil, swatch: CGColor? = nil, action: Action? = nil, duration: Double = 2.4) {
         Motion.announce([String(localized: title), detail].compactMap { $0 }.joined(separator: ". "))
-        present(AnyView(MessageView(symbol: symbol, title: title, detail: detail, action: action) { [weak self] in
+        present(AnyView(MessageView(symbol: symbol, title: title, detail: detail, swatch: swatch, action: action) { [weak self] in
             self?.hide()
         }), interactive: action != nil, duration: duration)
     }
@@ -103,15 +103,23 @@ private struct MessageView: View {
     let symbol: String
     let title: LocalizedStringResource
     let detail: String?
+    var swatch: CGColor?
     let action: HUD.Action?
     let dismiss: () -> Void
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: symbol)
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(.white.opacity(0.85))
-                .frame(width: 18)
+            if let swatch {
+                RoundedRectangle(cornerRadius: 4, style: .continuous)
+                    .fill(Color(cgColor: swatch))
+                    .overlay(RoundedRectangle(cornerRadius: 4, style: .continuous).strokeBorder(.white.opacity(0.35), lineWidth: 0.5))
+                    .frame(width: 18, height: 18)
+            } else {
+                Image(systemName: symbol)
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.85))
+                    .frame(width: 18)
+            }
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .font(.system(size: 13, weight: .semibold))

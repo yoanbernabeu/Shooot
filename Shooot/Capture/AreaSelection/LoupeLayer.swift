@@ -4,7 +4,8 @@ import QuartzCore
 /// Pixel-accurate loupe: grid, outlined center pixel, hex color and coordinates.
 nonisolated final class LoupeLayer: CALayer {
     private static let pixelCount = 15          // odd, so there is a center pixel
-    private static let pixelSize: CGFloat = 9   // 15 × 9 = 135 pt
+    /// Size of a magnified pixel: 9 pt gives a 135 pt loupe (larger for the colour picker).
+    private let pixelSize: CGFloat
     private static let footerHeight: CGFloat = 30
 
     private let clipLayer = CALayer()
@@ -20,19 +21,23 @@ nonisolated final class LoupeLayer: CALayer {
     /// Color of the targeted pixel (for "C": copy the color).
     private(set) var currentHex: String?
 
-    init(contentsScale scale: CGFloat) {
+    init(contentsScale scale: CGFloat, pixelSize: CGFloat = 9) {
+        self.pixelSize = pixelSize
         super.init()
         contentsScale = scale
         setup()
     }
 
-    override init(layer: Any) { super.init(layer: layer) }
+    override init(layer: Any) {
+        pixelSize = (layer as? LoupeLayer)?.pixelSize ?? 9
+        super.init(layer: layer)
+    }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
 
     private func setup() {
-        let zoomSide = CGFloat(Self.pixelCount) * Self.pixelSize
+        let zoomSide = CGFloat(Self.pixelCount) * pixelSize
         let size = CGSize(width: zoomSide, height: zoomSide + Self.footerHeight)
         bounds = CGRect(origin: .zero, size: size)
 
@@ -60,7 +65,7 @@ nonisolated final class LoupeLayer: CALayer {
 
         let grid = CGMutablePath()
         for i in 1..<Self.pixelCount {
-            let offset = CGFloat(i) * Self.pixelSize
+            let offset = CGFloat(i) * pixelSize
             grid.move(to: CGPoint(x: offset, y: 0)); grid.addLine(to: CGPoint(x: offset, y: zoomSide))
             grid.move(to: CGPoint(x: 0, y: offset)); grid.addLine(to: CGPoint(x: zoomSide, y: offset))
         }
@@ -70,8 +75,8 @@ nonisolated final class LoupeLayer: CALayer {
         gridLayer.lineWidth = 0.5
         clipLayer.addSublayer(gridLayer)
 
-        let center = CGFloat(Self.pixelCount / 2) * Self.pixelSize
-        let centerRect = CGRect(x: center, y: center, width: Self.pixelSize, height: Self.pixelSize)
+        let center = CGFloat(Self.pixelCount / 2) * pixelSize
+        let centerRect = CGRect(x: center, y: center, width: pixelSize, height: pixelSize)
         centerLayer.frame = zoomFrame
         centerLayer.path = CGPath(rect: centerRect.insetBy(dx: -0.5, dy: -0.5), transform: nil)
         centerLayer.strokeColor = Theme.signalNS.cgColor
@@ -151,5 +156,25 @@ nonisolated final class LoupeLayer: CALayer {
             string: "\(pointLabel.0), \(pointLabel.1)",
             attributes: [.font: font, .foregroundColor: NSColor.white.withAlphaComponent(0.5)]
         )
+    }
+
+    /// Replaces the footer's hex and coordinates with a custom readout
+    /// (colour picker: the value in the chosen format, and the format's name on the right).
+    func setReadout(value: String, tag: String, swatch: CGColor) {
+        let zoomSide = CGFloat(Self.pixelCount) * pixelSize
+        let font = Theme.readoutNS(12, .medium)
+        let valueText = NSAttributedString(string: value, attributes: [.font: font, .foregroundColor: NSColor.white])
+        let tagText = NSAttributedString(string: tag, attributes: [
+            .font: Theme.readoutNS(11, .semibold), .foregroundColor: NSColor.white.withAlphaComponent(0.5),
+        ])
+        let tagWidth = ceil(tagText.size().width)
+        let available = zoomSide - 28 - 10
+        // The tag gives way to the value when both don't fit.
+        let showsTag = ceil(valueText.size().width) + 8 + tagWidth <= available
+        hexLayer.frame = CGRect(x: 28, y: 8, width: showsTag ? available - tagWidth - 8 : available, height: 15)
+        hexLayer.string = valueText
+        coordsLayer.frame = CGRect(x: zoomSide - 10 - tagWidth, y: 8, width: tagWidth, height: 15)
+        coordsLayer.string = showsTag ? tagText : nil
+        swatchLayer.backgroundColor = swatch
     }
 }
