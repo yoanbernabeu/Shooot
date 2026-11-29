@@ -5,17 +5,16 @@ Nothing here is a promise or a date: order reflects priority.
 
 ## Next
 
-- **macOS 27 support** — check every capture mode, the editor and the permissions flow on macOS 27, and fix what breaks.
-- **Color picker** — pick any pixel on screen and copy its color as HEX, RGB or SwiftUI/CSS code.
-- **Measure** — show the distance in pixels between edges on screen, to check spacing and alignment.
-- **Translate text** — translate the text recognized in a capture, on your Mac, with nothing sent online.
+- **macOS 27 support** — test every capture mode, the editor and the permissions flow on macOS 27, and fix what breaks.
+- **Color picker** — a dedicated shortcut to pick any pixel on screen and copy its color as HEX, RGB or CSS.
+- **Screen access at first launch** — ask for Screen Recording permission in the welcome window, with a line explaining why, instead of at the first capture.
 
 ## Later
 
-- **Shortcuts and automation** — Shortcuts app actions and a `shooot://` URL scheme, so captures can be started from Raycast, Alfred, scripts or the Shortcuts app.
-- **Screen access at first launch** — ask for Screen Recording permission during onboarding instead of at the first capture.
+- **URL scheme** — start any capture with a `shooot://` link, so it can be triggered from Raycast, Alfred or a script.
+- **Share links with your own storage** — upload a capture to your own S3-compatible bucket (AWS S3, Cloudflare R2, MinIO…) and copy a public link. Off by default, no Shooot server, keys stored in the Keychain.
 
 ## Not planned
 
-- **Cloud upload and share links** — Shooot makes no network requests, and that's the point.
+- **Shooot cloud** — there will never be a Shooot server holding your captures.
 - **Video and GIF recording** — Shooot focuses on still captures.
