@@ -38,7 +38,7 @@ nonisolated enum SubjectIsolation {
             let row = base + y * bytesPerRow
             switch format {
             case kCVPixelFormatType_OneComponent32Float: return row.assumingMemoryBound(to: Float.self)[x]
-            case kCVPixelFormatType_OneComponent16Half: return Float(row.assumingMemoryBound(to: Float16.self)[x])
+            case kCVPixelFormatType_OneComponent16Half: return halfToFloat(row.assumingMemoryBound(to: UInt16.self)[x])
             default: return Float(row.assumingMemoryBound(to: UInt8.self)[x]) / 255
             }
         }
@@ -54,4 +54,20 @@ nonisolated enum SubjectIsolation {
         }
         return opacity
     }
+}
+
+/// IEEE 754 half → Float. `Float16` is unavailable on Intel Macs, and releases are universal.
+nonisolated private func halfToFloat(_ half: UInt16) -> Float {
+    let sign = UInt32(half & 0x8000) << 16
+    var exponent = Int32((half >> 10) & 0x1F)
+    var mantissa = UInt32(half & 0x3FF)
+    if exponent == 31 { return Float(bitPattern: sign | 0x7F80_0000 | (mantissa << 13)) }  // inf / NaN
+    if exponent == 0 {
+        if mantissa == 0 { return Float(bitPattern: sign) }  // ±0
+        // Subnormal: normalise the mantissa.
+        exponent = 1
+        while mantissa & 0x400 == 0 { mantissa <<= 1; exponent -= 1 }
+        mantissa &= 0x3FF
+    }
+    return Float(bitPattern: sign | (UInt32(exponent + 112) << 23) | (mantissa << 13))
 }
