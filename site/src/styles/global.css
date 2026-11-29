@@ -144,3 +144,15 @@ footer a { text-decoration: none; }
 footer a:hover { color: var(--ink); }
 
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { transition: none !important; animation: none !important; } }
+
+/* ---------- Changelog (rendered from CHANGELOG.md) ---------- */
+.changelog { max-width: 760px; }
+.changelog h1 { font-size: clamp(44px, 6vw, 72px); margin: 0 0 18px; }
+.changelog h1 + p { color: var(--ink-dim); font-size: 17px; margin: 0 0 24px; }
+.changelog h1 + p a { color: var(--ink); }
+.changelog h2 { font-size: clamp(26px, 3.4vw, 34px); margin: 0; padding-top: 40px; margin-top: 40px; border-top: 1px solid var(--line); }
+.changelog h3 { font-family: var(--mono); font-size: 12px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-faint); margin: 24px 0 10px; }
+.changelog h2 + p { color: var(--ink-dim); margin: 14px 0 0; }
+.changelog ul { margin: 0; padding-left: 1.1em; color: var(--ink-dim); }
+.changelog li { margin-bottom: 8px; }
+.changelog li::marker { color: var(--signal); }

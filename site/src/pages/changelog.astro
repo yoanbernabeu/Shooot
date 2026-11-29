@@ -1,0 +1,21 @@
+---
+import Base from '../layouts/Base.astro';
+import Nav from '../components/Nav.astro';
+import Footer from '../components/Footer.astro';
+// Single source of truth: the CHANGELOG.md at the repository root.
+import { Content } from '../../../CHANGELOG.md';
+---
+<Base
+  title="Changelog · Shooot"
+  description="What changed in each version of Shooot, the native macOS screenshot tool."
+>
+  <Nav />
+  <main id="main">
+    <section class="section">
+      <div class="wrap changelog">
+        <Content />
+      </div>
+    </section>
+  </main>
+  <Footer />
+</Base>
