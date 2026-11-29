@@ -186,7 +186,10 @@ private final class CameraBubbleView: NSView {
         if let screen = NSScreen.screens.first(where: { NSMouseInRect(mouse, $0.frame, false) }) {
             frame = CameraMath.clamp(frame, to: screen.frame)
         }
-        (window as? CameraBubblePanel)?.place(frame.integral)
+        // Round the origin only: `integral` rounds outwards, so on Retina (half-point mouse
+        // moves) it grew the bubble by a point on every drag event.
+        frame.origin = CGPoint(x: frame.origin.x.rounded(), y: frame.origin.y.rounded())
+        (window as? CameraBubblePanel)?.place(frame)
     }
 
     override func mouseUp(with event: NSEvent) {
