@@ -6,6 +6,7 @@ struct RecordingSettings: View {
     @Bindable private var preferences = Preferences.shared
     @State private var microphoneDenied = AVCaptureDevice.authorizationStatus(for: .audio) == .denied
     @State private var microphones: [AudioInputs.Device] = []
+    @AppStorage(StudioController.openAfterRecordingKey) private var openStudioAfterRecording = false
 
     var body: some View {
         Form {
@@ -38,6 +39,16 @@ struct RecordingSettings: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
+            }
+
+            Section {
+                Toggle("Open the Video studio after each recording", isOn: $openStudioAfterRecording)
+            } header: {
+                Text("Video studio")
+            } footer: {
+                Text("Add a background, zooms that follow your clicks and a smoother cursor. You can always open a recording in the studio from its thumbnail or the History.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
 
             Section {

@@ -103,6 +103,28 @@ targets:
         group: ShoootTests/AppSources
       - path: Shooot/Studio/RecordingEventMath.swift
         group: ShoootTests/AppSources
+      - path: Shooot/Recording/GIFEncoder.swift
+        group: ShoootTests/AppSources
+      - path: Shooot/Studio/StudioEdit.swift
+        group: ShoootTests/AppSources
+      - path: Shooot/Studio/StudioTimeline.swift
+        group: ShoootTests/AppSources
+      - path: Shooot/Studio/AutoZoom.swift
+        group: ShoootTests/AppSources
+      - path: Shooot/Studio/ZoomPath.swift
+        group: ShoootTests/AppSources
+      - path: Shooot/Studio/CursorPath.swift
+        group: ShoootTests/AppSources
+      - path: Shooot/Studio/StudioLayout.swift
+        group: ShoootTests/AppSources
+      - path: Shooot/Studio/StudioRenderPlan.swift
+        group: ShoootTests/AppSources
+      - path: Shooot/Studio/StudioCompositor.swift
+        group: ShoootTests/AppSources
+      - path: Shooot/Studio/StudioComposition.swift
+        group: ShoootTests/AppSources
+      - path: Shooot/Studio/StudioExporter.swift
+        group: ShoootTests/AppSources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.shooot.ShoootTests

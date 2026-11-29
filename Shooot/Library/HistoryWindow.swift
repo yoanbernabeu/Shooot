@@ -190,10 +190,20 @@ enum CaptureActions {
         HUD.shared.show(symbol: "text.viewfinder", title: "Text copied", detail: String(text.prefix(120)).replacingOccurrences(of: "\n", with: " "))
     }
 
-    /// Opens the editor; a recording plays instead (nothing to annotate).
+    /// Opens the editor; a recording opens in the Video studio when it has studio data,
+    /// otherwise it plays (nothing to annotate).
     static func annotate(_ item: CaptureItem) {
-        if item.recording != nil { return open(item) }
+        if item.recording != nil { return canEdit(item) ? edit(item) : open(item) }
         CaptureController.shared.editor.open(projectID: item.id)
+    }
+
+    /// Recordings made with studio data can be opened in the Video studio.
+    static func canEdit(_ item: CaptureItem) -> Bool {
+        item.recording?.format == .mp4 && StudioController.canOpen(item.id)
+    }
+
+    static func edit(_ item: CaptureItem) {
+        StudioController.shared.open(projectID: item.id)
     }
 
     static func pin(_ item: CaptureItem) {
@@ -380,7 +390,7 @@ struct HistoryView: View {
                                         .accessibilityValue(item.recording.map { Text(verbatim: RecordingFiles.badge($0)) }
                                             ?? Text(verbatim: "\(Int(item.pointSize.width)) × \(Int(item.pointSize.height))"))
                                         .accessibilityAddTraits(selection.contains(item.id) ? [.isSelected, .isButton] : .isButton)
-                                        .accessibilityAction(named: item.recording == nil ? Text("Annotate") : Text("Open")) { CaptureActions.annotate(item) }
+                                        .accessibilityAction(named: item.recording == nil ? Text("Annotate") : CaptureActions.canEdit(item) ? Text("Open in Video Studio") : Text("Open")) { CaptureActions.annotate(item) }
                                         .accessibilityAction(named: Text("Copy")) { CaptureActions.copy(item) }
                                         .accessibilityAction(named: Text("Remove from History")) { store.deleteWithUndo(item.id) }
                                         .onTapGesture(count: 2) { CaptureActions.annotate(item) }
@@ -517,7 +527,12 @@ struct HistoryView: View {
 
     @ViewBuilder
     private func recordingMenu(for item: CaptureItem) -> some View {
-        Button("Open") { CaptureActions.open(item) }
+        if CaptureActions.canEdit(item) {
+            Button("Open in Video Studio") { CaptureActions.edit(item) }
+            Button("Play") { CaptureActions.open(item) }
+        } else {
+            Button("Open") { CaptureActions.open(item) }
+        }
         Button("Copy") { CaptureActions.copy(item) }
         Button("Show in Finder") { CaptureActions.reveal(item) }
         Divider()
@@ -591,7 +606,12 @@ private struct HistoryTile: View {
                 if isHovering {
                     HStack(spacing: 0) {
                         if item.recording != nil {
-                            TileButton(symbol: "play.fill", label: "Open") { CaptureActions.open(item) }
+                            if CaptureActions.canEdit(item) {
+                                TileButton(symbol: "film", label: "Open in Video Studio") { CaptureActions.edit(item) }
+                                TileButton(symbol: "play.fill", label: "Play") { CaptureActions.open(item) }
+                            } else {
+                                TileButton(symbol: "play.fill", label: "Open") { CaptureActions.open(item) }
+                            }
                             TileButton(symbol: "doc.on.doc", label: "Copy") { CaptureActions.copy(item) }
                             TileButton(symbol: "folder", label: "Show in Finder") { CaptureActions.reveal(item) }
                         } else {

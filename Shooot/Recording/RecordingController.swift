@@ -488,6 +488,10 @@ final class RecordingController {
         } else if !preferences.copyToClipboard && !preferences.saveToFolder {
             notices.append(Notice(symbol: "clock.arrow.circlepath", title: "Saved to history", priority: 0))
         }
+        // Not while quitting: the app is about to go.
+        if !quitting, StudioController.opensAfterRecording, StudioController.canOpen(id) {
+            StudioController.shared.open(projectID: id)
+        }
         return notices
     }
 
