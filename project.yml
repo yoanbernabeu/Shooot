@@ -67,6 +67,8 @@ targets:
         group: ShoootTests/AppSources
       - path: Shooot/Editor/ImageTransform.swift
         group: ShoootTests/AppSources
+      - path: Shooot/Capture/ColorPicker/PickedColor.swift
+        group: ShoootTests/AppSources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.shooot.ShoootTests

@@ -6,6 +6,7 @@ final class CaptureController {
 
     private var selectionSession: AreaSelectionSession?
     private var scrollingSession: ScrollingCaptureSession?
+    private var colorSession: ColorPickerSession?
     private var isBusy = false
 
     private let overlay = QuickAccessOverlay()
@@ -68,7 +69,7 @@ final class CaptureController {
 
     /// Freezes the screens then runs `body` (guarded against multiple triggers).
     private func run(_ body: @escaping (CaptureSnapshot) -> Void) {
-        guard !isBusy, selectionSession == nil, scrollingSession == nil else { return }
+        guard !isBusy, selectionSession == nil, scrollingSession == nil, colorSession == nil else { return }
         guard ScreenPermission.ensureGranted() else { return }
         isBusy = true
         Task {
@@ -130,6 +131,22 @@ final class CaptureController {
                     present(error)
                 }
             }
+        }
+    }
+
+    // MARK: - Colour picker
+
+    /// Picks a pixel on screen and copies its colour (sRGB) in the chosen format.
+    func pickColor() {
+        run { snapshot in
+            let session = ColorPickerSession(snapshot: snapshot, format: Preferences.shared.colorFormat) { picked in
+                self.colorSession = nil
+                guard let picked else { return }
+                self.copyText(picked.text)
+                HUD.shared.show(symbol: "eyedropper", title: "Colour copied", detail: picked.text, swatch: picked.color.cgColor, duration: 1.6)
+            }
+            self.colorSession = session
+            session.begin()
         }
     }
 

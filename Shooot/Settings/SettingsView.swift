@@ -89,6 +89,20 @@ private struct GeneralSettings: View {
             }
 
             Section {
+                Picker("Default format", selection: $preferences.colorFormat) {
+                    ForEach(ColorFormat.allCases) { format in
+                        Text(verbatim: Self.colorExample.formatted(format)).tag(format)
+                    }
+                }
+            } header: {
+                Text("Colour picker")
+            } footer: {
+                Text("Press Tab while picking to switch format, and the arrow keys to move by one pixel. Colours are copied in sRGB.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            Section {
                 Picker("Format", selection: $preferences.exportFormat) {
                     ForEach(ExportFormat.allCases) { Text(verbatim: $0.label).tag($0) }
                 }
@@ -123,6 +137,9 @@ private struct GeneralSettings: View {
         }
         .formStyle(.grouped)
     }
+
+    /// Signal yellow, to preview each colour format.
+    private static let colorExample = SRGBColor(red: 1, green: 210.0 / 255, blue: 64.0 / 255)
 
     private func chooseFolder() {
         let panel = NSOpenPanel()

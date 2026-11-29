@@ -55,6 +55,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 case .captureWindow: controller.captureWindow()
                 case .captureScrolling: controller.captureScrolling()
                 case .captureText: controller.captureText()
+                case .pickColor: controller.pickColor()
                 case .retakeArea: controller.retakeArea()
                 case .annotateLatest: controller.annotateLatest()
                 case .openHistory: HistoryWindowController.shared.show()

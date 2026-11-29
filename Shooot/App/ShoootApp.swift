@@ -40,6 +40,8 @@ private struct MenuContent: View {
 
         Button("Capture Text", systemImage: "text.viewfinder") { controller.captureText() }
             .shortcut(preferences.shortcuts[.captureText])
+        Button("Pick Colour", systemImage: "eyedropper") { controller.pickColor() }
+            .shortcut(preferences.shortcuts[.pickColor])
         Button("Annotate Latest Capture", systemImage: "pencil.tip") { controller.annotateLatest() }
             .shortcut(preferences.shortcuts[.annotateLatest])
 
