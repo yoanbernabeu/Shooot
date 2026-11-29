@@ -123,18 +123,7 @@ final class AreaSelectionSession {
     private func finish(_ outcome: SelectionOutcome) {
         guard !isFinished else { return }
         isFinished = true
-        let windows = self.windows
-        NSAnimationContext.runAnimationGroup { context in
-            context.duration = 0.12
-            context.timingFunction = CAMediaTimingFunction(name: .easeOut)
-            for window in windows { window.animator().alphaValue = 0 }
-        } completionHandler: { [completion, purpose] in
-            MainActor.assumeIsolated {
-                for window in windows { window.orderOut(nil) }
-                NSCursor.arrow.set()
-                completion(outcome, purpose)
-            }
-        }
+        FrozenScreenPanel.dismiss(windows) { [completion, purpose] in completion(outcome, purpose) }
     }
 
     /// Crops a screen's frozen image (view points, origin at bottom-left).

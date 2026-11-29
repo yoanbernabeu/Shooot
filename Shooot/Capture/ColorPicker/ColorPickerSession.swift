@@ -55,43 +55,20 @@ final class ColorPickerSession {
     private func finish(_ color: SRGBColor?) {
         guard !isFinished else { return }
         isFinished = true
-        let windows = self.windows
         let picked = color.map { PickedColor(color: $0, format: format) }
-        NSAnimationContext.runAnimationGroup { context in
-            context.duration = 0.12
-            context.timingFunction = CAMediaTimingFunction(name: .easeOut)
-            for window in windows { window.animator().alphaValue = 0 }
-        } completionHandler: { [completion] in
-            MainActor.assumeIsolated {
-                for window in windows { window.orderOut(nil) }
-                NSCursor.arrow.set()
-                completion(picked)
-            }
-        }
+        FrozenScreenPanel.dismiss(windows) { [completion] in completion(picked) }
     }
 }
 
-/// Borderless window that covers a screen with its frozen image.
-final class ColorPickerWindow: NSPanel {
+/// Frozen screen for colour picking.
+final class ColorPickerWindow: FrozenScreenPanel {
     let pickerView: ColorPickerView
 
     init(display: DisplaySnapshot, format: ColorFormat) {
-        let frame = display.screen.frame
-        pickerView = ColorPickerView(snapshot: display, format: format, frame: CGRect(origin: .zero, size: frame.size))
-        super.init(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-        level = .screenSaver
-        isOpaque = true
-        backgroundColor = .black
-        hasShadow = false
-        isReleasedWhenClosed = false
-        acceptsMouseMovedEvents = true
-        animationBehavior = .none
-        collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
-        contentView = pickerView
-        setFrame(frame, display: false)
+        let view = ColorPickerView(snapshot: display, format: format, frame: CGRect(origin: .zero, size: display.screen.frame.size))
+        pickerView = view
+        super.init(screen: display.screen, content: view)
     }
-
-    override var canBecomeKey: Bool { true }
 }
 
 /// Frozen screen, loupe with the live colour readout, key hints at the bottom.
@@ -262,8 +239,6 @@ final class ColorPickerView: NSView {
             hintPill.isHidden = true
             return
         }
-        sampled = ColorSampler.sample(snapshot.image, x: target.x, y: target.y)
-
         let center = point(of: target)
         loupe.isHidden = false
         loupe.update(
@@ -272,6 +247,7 @@ final class ColorPickerView: NSView {
             pixelY: target.y,
             pointLabel: (Int(center.x), Int(bounds.height - center.y))
         )
+        sampled = loupe.currentColor
         if let sampled {
             loupe.setReadout(value: sampled.formatted(format), tag: format.label, swatch: sampled.cgColor)
         }

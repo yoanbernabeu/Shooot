@@ -19,7 +19,8 @@ nonisolated final class LoupeLayer: CALayer {
 
     private let colorSpace = CGColorSpace(name: CGColorSpace.sRGB)!
     /// Color of the targeted pixel (for "C": copy the color).
-    private(set) var currentHex: String?
+    /// Read straight from the image and converted to sRGB, like the colour picker.
+    private(set) var currentColor: SRGBColor?
 
     init(contentsScale scale: CGFloat, pixelSize: CGFloat = 9) {
         self.pixelSize = pixelSize
@@ -139,16 +140,10 @@ nonisolated final class LoupeLayer: CALayer {
 
         zoomLayer.contents = context.makeImage()
 
-        // Center pixel: row `half` from the top in the context's memory.
-        var hex = "—"
-        if let data = context.data {
-            let bytes = data.bindMemory(to: UInt8.self, capacity: n * n * 4)
-            let offset = (half * n + half) * 4
-            let r = bytes[offset], g = bytes[offset + 1], b = bytes[offset + 2]
-            hex = String(format: "#%02X%02X%02X", r, g, b)
-            currentHex = hex
-            swatchLayer.backgroundColor = CGColor(srgbRed: CGFloat(r) / 255, green: CGFloat(g) / 255, blue: CGFloat(b) / 255, alpha: 1)
-        }
+        // Center pixel: sampled from the image itself, so the value matches what gets copied.
+        currentColor = ColorSampler.sample(image, x: pixelX, y: pixelY)
+        let hex = currentColor?.formatted(.hex) ?? "—"
+        swatchLayer.backgroundColor = currentColor?.cgColor ?? NSColor.black.cgColor
 
         let font = Theme.readoutNS(12, .medium)
         hexLayer.string = NSAttributedString(string: hex, attributes: [.font: font, .foregroundColor: NSColor.white])
