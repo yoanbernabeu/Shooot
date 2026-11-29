@@ -136,7 +136,7 @@ final class EditorSession: NSObject, NSWindowDelegate {
         #endif
         if !isOpen {
             isOpen = true
-            AppActivation.windowOpened()
+            AppActivation.windowOpened(self)
             // “Annotate before sharing”: personal info is redacted up front (to be checked).
             if discardIfUnfinished, Preferences.shared.autoRedact {
                 document.isRedacting = true
@@ -289,7 +289,7 @@ final class EditorSession: NSObject, NSWindowDelegate {
         }
         if isOpen {
             isOpen = false
-            AppActivation.windowClosed()
+            AppActivation.windowClosed(self)
         }
         onClose?()
     }

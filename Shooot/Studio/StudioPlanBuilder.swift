@@ -56,7 +56,7 @@ final class StudioPlanBuilder {
 
     /// Plan for `edit` at `shortSide` pixels.
     func plan(for edit: StudioEdit, shortSide: Int) -> StudioRenderPlan {
-        let layout = StudioLayout(aspect: edit.frame, style: edit.style, source: events.pixelSize, shortSide: shortSide)
+        let layout = StudioLayout(edit: edit, source: events.pixelSize, shortSide: shortSide)
         let plan = StudioRenderPlan(
             layout: layout,
             edit: edit,

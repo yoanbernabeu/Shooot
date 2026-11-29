@@ -130,6 +130,22 @@ private struct StyleTab: View {
                 }
             }
             StudioDivider()
+            VStack(alignment: .leading, spacing: 6) {
+                StudioRow(label: "Framing") {
+                    StudioSegmented(options: [
+                        (StudioEdit.Framing.fit, Text("Fit")),
+                        (.fill, Text("Fill")),
+                    ], selection: framing)
+                    .frame(width: 140)
+                }
+                Text(document.framing == .fill ? "Crops the recording to the frame and follows the action." : "Shows the whole recording inside the frame.")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.white.opacity(0.5))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            // "Original" has the recording's own shape: nothing to crop.
+            .disabled(document.edit.frame == .original)
+            .opacity(document.edit.frame == .original ? 0.4 : 1)
             StudioSliderRow(label: "Padding", readout: "\(Int((document.edit.style.padding * 100).rounded())) %",
                             value: bind.value(\.style.padding, String(localized: "Change Padding")), range: 0...0.2, onEditingChanged: bind.editing(String(localized: "Change Padding")))
             StudioSliderRow(label: "Corner radius", readout: "\(Int(document.edit.style.cornerRadius.rounded()))",
@@ -168,6 +184,14 @@ private struct StyleTab: View {
         .help(Text(preset.label))
         .accessibilityLabel(Text(preset.label))
         .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    /// Shows the framing in effect; picking one stores it as the user's choice.
+    private var framing: Binding<StudioEdit.Framing> {
+        Binding(
+            get: { document.framing },
+            set: { value in document.change(String(localized: "Change Framing")) { $0.framing = value } }
+        )
     }
 
     private var customColor: Binding<Color> {
@@ -402,7 +426,9 @@ private struct ZoomMiniMap: View {
         let samples = document.events.cursor
         var held = zoom
         held.transition = 0.05
-        let path = ZoomPath(segments: [held]) { CursorPath.rawPosition(samples, at: $0) }
+        // Filling, the zoom frames a window of the frame's shape, not of the recording's.
+        let extent = StudioLayout(edit: document.edit, source: document.events.pixelSize, shortSide: document.previewShortSide).cropExtent
+        let path = ZoomPath(segments: [held], extent: extent) { CursorPath.rawPosition(samples, at: $0) }
         return path.viewport(at: (zoom.start + zoom.end) / 2).rect
     }
 }

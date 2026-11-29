@@ -7,15 +7,19 @@ import Foundation
 nonisolated struct StudioLayout: Equatable, Sendable {
     /// Output size, even on both sides (H.264 requirement).
     var canvas: CGSize
-    /// Recording area inside the canvas (keeps the recording's aspect).
+    /// Recording area inside the canvas: the recording's aspect when it fits, the whole
+    /// padded frame when it fills.
     var content: CGRect
     /// Corner radius of the recording area, in pixels.
     var cornerRadius: CGFloat
     /// Output pixels per point of a 1080-pixel short side: scales strokes and shadows.
     var unit: CGFloat
+    /// Part of the recording the content area shows unzoomed, normalised: (1, 1) when it
+    /// fits, a window of the content's aspect when it fills (moved by `ZoomPath`).
+    var cropExtent: CGSize
 
     /// Layout for a frame whose shorter side is `shortSide` pixels.
-    init(aspect: StudioEdit.FrameAspect, style: StudioEdit.Style, source: CGSize, shortSide: Int) {
+    init(aspect: StudioEdit.FrameAspect, style: StudioEdit.Style, source: CGSize, shortSide: Int, framing: StudioEdit.Framing = .fit) {
         canvas = Self.canvasSize(aspect: aspect, style: style, source: source, shortSide: shortSide)
         let short = min(canvas.width, canvas.height)
         unit = short / 1080
@@ -23,10 +27,13 @@ nonisolated struct StudioLayout: Equatable, Sendable {
         let available = CGRect(origin: .zero, size: canvas).insetBy(dx: padding, dy: padding)
         let sourceRatio = source.width / max(source.height, 1)
         var size = available.size
-        if size.width / max(size.height, 1) > sourceRatio {
-            size.width = size.height * sourceRatio
-        } else {
-            size.height = size.width / sourceRatio
+        let fills = framing == .fill && aspect != .original
+        if !fills {
+            if size.width / max(size.height, 1) > sourceRatio {
+                size.width = size.height * sourceRatio
+            } else {
+                size.height = size.width / sourceRatio
+            }
         }
         content = CGRect(
             x: ((canvas.width - size.width) / 2).rounded(),
@@ -35,6 +42,21 @@ nonisolated struct StudioLayout: Equatable, Sendable {
             height: size.height.rounded()
         )
         cornerRadius = min(CGFloat(style.cornerRadius) * unit, min(content.width, content.height) / 2)
+        cropExtent = fills ? Self.cropExtent(content: content.size, source: source) : CGSize(width: 1, height: 1)
+    }
+
+    /// Layout for an edit, with its framing resolved.
+    init(edit: StudioEdit, source: CGSize, shortSide: Int) {
+        self.init(aspect: edit.frame, style: edit.style, source: source, shortSide: shortSide, framing: edit.resolvedFraming(source: source))
+    }
+
+    /// The largest window of the recording (normalised) with the aspect of `content`.
+    static func cropExtent(content: CGSize, source: CGSize) -> CGSize {
+        guard content.width > 0, content.height > 0, source.width > 0, source.height > 0 else { return CGSize(width: 1, height: 1) }
+        let contentRatio = content.width / content.height, sourceRatio = source.width / source.height
+        return contentRatio < sourceRatio
+            ? CGSize(width: contentRatio / sourceRatio, height: 1)
+            : CGSize(width: 1, height: sourceRatio / contentRatio)
     }
 
     /// Canvas size: the frame ratio at `shortSide`, or for "Original" the recording plus
@@ -56,9 +78,10 @@ nonisolated struct StudioLayout: Equatable, Sendable {
     }
 
     /// Short side giving a canvas whose recording area shows the source at 1:1 (capped).
-    static func nativeShortSide(aspect: StudioEdit.FrameAspect, style: StudioEdit.Style, source: CGSize) -> Int {
-        let probe = StudioLayout(aspect: aspect, style: style, source: source, shortSide: 1080)
-        let factor = source.width / max(probe.content.width, 1)
+    static func nativeShortSide(aspect: StudioEdit.FrameAspect, style: StudioEdit.Style, source: CGSize, framing: StudioEdit.Framing = .fit) -> Int {
+        let probe = StudioLayout(aspect: aspect, style: style, source: source, shortSide: 1080, framing: framing)
+        // Filling, the content area shows only part of the recording's width.
+        let factor = source.width * probe.cropExtent.width / max(probe.content.width, 1)
         return max(2, Int((1080 * factor).rounded()))
     }
 
@@ -114,7 +137,13 @@ nonisolated struct StudioExportSettings: Codable, Equatable, Sendable {
             }
         }
 
-        /// GIFs are much heavier: the same choice means a smaller size.
+        /// The GIF step whose 16:9 width is closest to `gifWidth` (the GIF recording setting).
+        init(gifWidth: Int) {
+            self = Self.allCases.min { abs($0.gifShortSide * 16 / 9 - gifWidth) < abs($1.gifShortSide * 16 / 9 - gifWidth) } ?? .p1080
+        }
+
+        /// GIFs are much heavier: the same choice means a smaller size (640, 960 and 1280
+        /// pixels wide in 16:9, like the GIF recording sizes).
         var gifShortSide: Int {
             switch self {
             case .p720: 360
@@ -132,6 +161,8 @@ nonisolated struct StudioExportSettings: Codable, Equatable, Sendable {
 
     var format: Format = .mp4
     var resolution: Resolution = .p1080
+    /// Resolution picked for GIFs; nil follows the GIF recording size setting.
+    var gifResolution: Resolution?
     var fps = 60
     var captions: CaptionMode = .burnedIn
 
@@ -141,6 +172,7 @@ nonisolated struct StudioExportSettings: Codable, Equatable, Sendable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         format = c.tolerant(Format.self, .format) ?? .mp4
         resolution = c.tolerant(Resolution.self, .resolution) ?? .p1080
+        gifResolution = c.tolerant(Resolution.self, .gifResolution)
         fps = c.tolerant(Int.self, .fps) == 30 ? 30 : 60
         captions = c.tolerant(CaptionMode.self, .captions) ?? .burnedIn
     }
@@ -165,6 +197,10 @@ nonisolated struct StudioExportSettings: Codable, Equatable, Sendable {
 
     static let audioBitRate = 160_000
 
+    /// Average share of a full frame re-sent by each later GIF frame (calibrated on a demo
+    /// recording with two zooms: 6.1 MB for 20.7 s at 960 × 540).
+    static let gifChangedFraction = 0.08
+
     /// Rough file size in bytes.
     static func estimatedBytes(format: Format, canvas: CGSize, fps: Int, duration: Double, hasAudio: Bool) -> Int {
         switch format {
@@ -172,8 +208,11 @@ nonisolated struct StudioExportSettings: Codable, Equatable, Sendable {
             let bits = Double(bitRate(canvas: canvas, fps: fps) + (hasAudio ? audioBitRate : 0)) * duration
             return Int(bits / 8 * 0.85)
         case .gif:
-            // LZW on UI content: about a third of a byte per pixel per frame at 15 fps.
-            return Int(Double(canvas.width * canvas.height) * 0.3 * 15 * duration)
+            // A full first frame (LZW on UI content: about half a byte per pixel), then
+            // only what changed at 15 fps (pointer moves, zoom transitions, typing).
+            let pixels = Double(canvas.width * canvas.height)
+            let frames = max(0, duration * RecordingMath.gifFrameRate - 1)
+            return Int(pixels * 0.5 + pixels * 0.5 * gifChangedFraction * frames)
         }
     }
 }

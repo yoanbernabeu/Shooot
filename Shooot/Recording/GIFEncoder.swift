@@ -30,10 +30,6 @@ nonisolated enum GIFEncoder {
         let duration = try await asset.load(.duration).seconds
         guard let track = try await asset.loadTracks(withMediaType: .video).first else { throw Failure.noVideo }
         let natural = try await track.load(.naturalSize)
-        let size = RecordingMath.gifPixelSize(width: Int(natural.width), height: Int(natural.height), maxWidth: maxWidth)
-
-        let times = RecordingMath.gifFrameTimes(duration: duration, fps: fps)
-        let delays = RecordingMath.gifDelays(frameCount: times.count, fps: fps)
 
         // Decoded in order, one frame kept at a time: fast and bounded in memory, however
         // long the recording (seeking frame by frame is several times slower).
@@ -44,6 +40,24 @@ nonisolated enum GIFEncoder {
         output.alwaysCopiesSampleData = false
         guard reader.canAdd(output) else { throw Failure.noVideo }
         reader.add(output)
+        try encode(reader: reader, output: output, duration: duration, size: natural, to: gifURL, fps: fps, maxWidth: maxWidth, progress: progress)
+    }
+
+    /// Encodes the frames of `output` (BGRA, added to `reader`, not started), `duration`
+    /// seconds of `size` pixels. Frames arriving at `fps` map one to one onto the GIF's.
+    static func encode(
+        reader: AVAssetReader,
+        output: AVAssetReaderOutput,
+        duration: Double,
+        size natural: CGSize,
+        to gifURL: URL,
+        fps: Double = RecordingMath.gifFrameRate,
+        maxWidth: Int,
+        progress: @escaping @Sendable (Double) -> Void
+    ) throws {
+        let size = RecordingMath.gifPixelSize(width: Int(natural.width), height: Int(natural.height), maxWidth: maxWidth)
+        let times = RecordingMath.gifFrameTimes(duration: duration, fps: fps)
+        let delays = RecordingMath.gifDelays(frameCount: times.count, fps: fps)
 
         guard FileManager.default.createFile(atPath: gifURL.path, contents: nil),
               let file = try? FileHandle(forWritingTo: gifURL)

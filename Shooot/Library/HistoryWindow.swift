@@ -10,7 +10,7 @@ final class HistoryWindowController: NSObject, NSWindowDelegate {
     func windowWillClose(_ notification: Notification) {
         if isOpen {
             isOpen = false
-            AppActivation.windowClosed()
+            AppActivation.windowClosed(self)
         }
     }
 
@@ -43,7 +43,7 @@ final class HistoryWindowController: NSObject, NSWindowDelegate {
         }
         if !isOpen {
             isOpen = true
-            AppActivation.windowOpened()
+            AppActivation.windowOpened(self)
         }
         NSApp.activate()
         window?.orderFrontRegardless()

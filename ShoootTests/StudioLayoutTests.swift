@@ -77,4 +77,22 @@ import Testing
         #expect(StudioExportSettings.estimatedBytes(format: .mp4, canvas: hd, fps: 60, duration: 76, hasAudio: true) > a)
         #expect(StudioExportSettings.bitRate(canvas: CGSize(width: 3840, height: 2160), fps: 30) > StudioExportSettings.bitRate(canvas: hd, fps: 30))
     }
+
+    @Test func gifEstimateIsCloseToWhatTheEncoderWrites() {
+        // 20.7 s at 960 × 540: the demo recording's GIF weighs 6.1 MB.
+        let bytes = StudioExportSettings.estimatedBytes(format: .gif, canvas: CGSize(width: 960, height: 540), fps: 60, duration: 20.7, hasAudio: true)
+        #expect(bytes > 4_500_000 && bytes < 8_000_000)
+    }
+
+    @Test func gifResolutionFollowsTheGIFRecordingSize() {
+        #expect(StudioExportSettings.Resolution(gifWidth: 640) == .p720)
+        #expect(StudioExportSettings.Resolution(gifWidth: 960) == .p1080)
+        #expect(StudioExportSettings.Resolution(gifWidth: 1280) == .p2160)
+        #expect(StudioExportSettings.Resolution.p1080.gifShortSide * 16 / 9 == 960)
+        var settings = StudioExportSettings()
+        settings.gifResolution = .p720
+        let decoded = try? JSONDecoder().decode(StudioExportSettings.self, from: JSONEncoder().encode(settings))
+        #expect(decoded?.gifResolution == .p720)
+        #expect((try? JSONDecoder().decode(StudioExportSettings.self, from: Data("{}".utf8)))?.gifResolution == nil)
+    }
 }

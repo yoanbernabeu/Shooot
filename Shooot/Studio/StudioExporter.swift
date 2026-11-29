@@ -1,7 +1,7 @@
 import AVFoundation
 import Foundation
 
-/// Writes a studio composition to an MP4 (or a GIF through an intermediate MP4), off the
+/// Writes a studio composition to an MP4 (or a GIF), off the
 /// main thread. The frames come from `StudioCompositor`, exactly as in the preview.
 ///
 /// Reader/writer rather than an export session: it gives the bit rate and frame rate we
@@ -134,16 +134,26 @@ nonisolated enum StudioExporter {
         }
     }
 
-    /// Exports a GIF: an MP4 at the GIF size without sound, then the app's GIF encoder.
-    static func exportGIF(_ composition: StudioComposition, to url: URL, progress: @escaping @Sendable (Double) -> Void) async throws {
-        let temporary = FileManager.default.temporaryDirectory
-            .appendingPathComponent("Shooot-studio-\(UUID().uuidString).mp4")
-        defer { try? FileManager.default.removeItem(at: temporary) }
-        try await exportMP4(composition, fps: 30, to: temporary, includeAudio: false) { progress($0 * 0.6) }
-        try Task.checkCancellation()
-        try await GIFEncoder.encode(video: temporary, to: url, maxWidth: Int(composition.videoComposition.renderSize.width)) {
-            progress(0.6 + $0 * 0.4)
-        }
+    /// Exports a GIF straight from the compositor's frames (build the composition at the
+    /// GIF frame rate). No intermediate MP4: its compression noise changed every pixel of
+    /// every frame, which defeated the GIF writer's "only what changed" frames and made the
+    /// file several times heavier, and encoding it cost a pass of its own.
+    static func exportGIF(_ composition: StudioComposition, to url: URL, fps: Double = RecordingMath.gifFrameRate, progress: @escaping @Sendable (Double) -> Void) async throws {
+        try? FileManager.default.removeItem(at: url)
+        let asset = composition.asset
+        let reader = try AVAssetReader(asset: asset)
+        let output = AVAssetReaderVideoCompositionOutput(videoTracks: asset.tracks(withMediaType: .video), videoSettings: [
+            kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
+        ])
+        output.videoComposition = composition.videoComposition
+        output.alwaysCopiesSampleData = false
+        guard reader.canAdd(output) else { throw Failure.cannotRead }
+        reader.add(output)
+        let size = composition.videoComposition.renderSize
+        try GIFEncoder.encode(
+            reader: reader, output: output, duration: asset.duration.seconds, size: size,
+            to: url, fps: fps, maxWidth: Int(size.width), progress: progress
+        )
     }
 
     /// Feeds one writer input from one reader output on its own queue.

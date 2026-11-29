@@ -90,8 +90,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// Relaunching the app while it is already running (double-click in Finder, `open`…)
-    /// reopens the welcome window: useful when the icon is hidden by the notch.
+    /// reopens the welcome window: useful when the icon is hidden by the notch. With a
+    /// Video studio open but out of sight (app hidden, window minimised), the Dock
+    /// icon brings the studio back instead.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if !flag, StudioController.shared.showOpenStudios() { return false }
         WelcomeWindowController.shared.show()
         return false
     }

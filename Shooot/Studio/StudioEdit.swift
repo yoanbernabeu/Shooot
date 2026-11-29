@@ -15,6 +15,9 @@ nonisolated struct StudioEdit: Codable, Equatable, Sendable {
 
     var version = StudioEdit.currentVersion
     var frame: FrameAspect = .wide
+    /// How the recording sits in the frame, as chosen by the user; nil follows
+    /// `automaticFraming` (Fill only when the frame and the recording disagree strongly).
+    var framing: Framing?
     var style = Style()
     /// Kept parts of the recording, ordered, never overlapping. Gaps between clips are cuts;
     /// a first clip starting after 0 or a last clip ending before the end are trims.
@@ -38,6 +41,7 @@ nonisolated struct StudioEdit: Codable, Equatable, Sendable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         version = c.tolerant(Int.self, .version) ?? StudioEdit.currentVersion
         frame = c.tolerant(FrameAspect.self, .frame) ?? .wide
+        framing = c.tolerant(Framing.self, .framing)
         style = c.tolerant(Style.self, .style) ?? Style()
         clips = (c.lossy(Clip.self, .clips) ?? []).filter { $0.end > $0.start }.sorted { $0.start < $1.start }
         zoom = c.tolerant(ZoomSettings.self, .zoom) ?? ZoomSettings()
@@ -74,6 +78,31 @@ nonisolated struct StudioEdit: Codable, Equatable, Sendable {
             case .original: String(localized: "Original")
             }
         }
+    }
+
+    /// Fit shows the whole recording inside the frame; Fill crops it to the frame's shape
+    /// and moves the crop with the action (a landscape recording in a vertical frame).
+    enum Framing: String, Codable, CaseIterable, Identifiable, Sendable {
+        case fit, fill
+        var id: String { rawValue }
+    }
+
+    /// The framing in effect for a recording of `source` size. "Original" always fits:
+    /// the frame already has the recording's shape.
+    func resolvedFraming(source: CGSize) -> Framing {
+        guard frame != .original else { return .fit }
+        return framing ?? Self.automaticFraming(frame: frame, source: source)
+    }
+
+    /// Fill when the frame's orientation is the opposite of a clearly landscape or clearly
+    /// portrait recording (9:16 for a screen, 16:9 for a phone-shaped window): fitting
+    /// would leave a thin strip in a sea of background. Fit otherwise.
+    static func automaticFraming(frame: FrameAspect, source: CGSize) -> Framing {
+        guard let ratio = frame.ratio, source.width > 0, source.height > 0 else { return .fit }
+        let sourceRatio = source.width / source.height
+        let landscapeInPortrait = ratio < 1 && sourceRatio > 1.2
+        let portraitInLandscape = ratio > 1 && sourceRatio < 1 / 1.2
+        return landscapeInPortrait || portraitInLandscape ? .fill : .fit
     }
 
     /// Staging around the recording. The background reuses the editor's presets

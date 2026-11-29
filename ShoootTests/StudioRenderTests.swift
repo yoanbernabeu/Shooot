@@ -1,6 +1,7 @@
 import AVFoundation
 import CoreImage
 import Foundation
+import ImageIO
 import Testing
 
 /// End-to-end checks of the rendering path on a synthesised recording: composition,
@@ -15,7 +16,7 @@ import Testing
     }
 
     private func plan(edit: StudioEdit, events: RecordingEvents, sources: StudioSources, shortSide: Int = 360) -> StudioRenderPlan {
-        let layout = StudioLayout(aspect: edit.frame, style: edit.style, source: events.pixelSize, shortSide: shortSide)
+        let layout = StudioLayout(edit: edit, source: events.pixelSize, shortSide: shortSide)
         let background = StudioFixture.solidImage(width: Int(layout.canvas.width), height: Int(layout.canvas.height), color: green)
         let arrow = StudioFixture.solidImage(width: 8, height: 12, color: StudioFixture.Color(r: 255, g: 255, b: 255)).map {
             StudioCursorSprite(image: $0, size: CGSize(width: 8, height: 12), hotSpot: .zero)
@@ -150,12 +151,49 @@ import Testing
         let renderPlan = plan(edit: edit, events: events, sources: sources, shortSide: 180)
         let composition = try StudioComposition.build(
             sources: sources, timeline: renderPlan.timeline, audioOffset: 0, cameraOffset: nil,
-            plan: StudioPlanBox(renderPlan), frameRate: 30
+            plan: StudioPlanBox(renderPlan), frameRate: Int(RecordingMath.gifFrameRate)
         )
         let output = root.appendingPathComponent("out.gif")
         try await StudioExporter.exportGIF(composition, to: output) { _ in }
         let data = try Data(contentsOf: output)
         #expect(data.starts(with: Data("GIF89a".utf8)))
+        // Straight from the compositor at the frame's size: 320 × 180.
+        #expect(data[6] == 0x40 && data[7] == 0x01 && data[8] == 0xB4 && data[9] == 0x00)
+        let source = try #require(CGImageSourceCreateWithData(data as CFData, nil))
+        // Frames whose content didn't change are merged; never more than 15 per second.
+        #expect(CGImageSourceGetCount(source) <= 16)
+    }
+
+    @Test func fillsAVerticalFrameWithALandscapeRecording() async throws {
+        let root = try temporaryFolder()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let bundle = try await StudioFixture.make(in: root)
+        let sources = try await StudioSources.load(bundle)
+        let events = try JSONDecoder().decode(RecordingEvents.self, from: Data(contentsOf: bundle.events))
+        var edit = StudioEdit(sourceDuration: sources.duration)
+        edit.frame = .vertical
+        edit.style.shadow = 0
+        #expect(edit.resolvedFraming(source: events.pixelSize) == .fill)
+        let renderPlan = plan(edit: edit, events: events, sources: sources)
+        let layout = renderPlan.layout
+        // The recording covers the padded frame, not a strip in its middle.
+        let padding = (edit.style.padding * layout.canvas.width).rounded()
+        #expect(abs(layout.content.width - (layout.canvas.width - 2 * padding)) <= 1)
+        #expect(abs(layout.content.height - (layout.canvas.height - 2 * padding)) <= 1)
+        #expect(layout.cropExtent.width < 0.5 && layout.cropExtent.height == 1)
+
+        // The pointer sits on the left (red) half at t = 0: the crop window shows red
+        // from edge to edge; later it has followed the pointer onto the blue half.
+        let frame = try await AVAssetImageGenerator(asset: sources.screenAsset).image(at: .zero).image
+        let early = pixels(of: StudioCompositor.compose(plan: renderPlan, screen: CIImage(cgImage: frame), camera: nil, outputTime: 0, frameDuration: 1.0 / 60), size: layout.canvas)
+        let content = layout.content
+        for fraction in [0.1, 0.9] {
+            let sample = color(early, x: Int(content.minX + content.width * fraction), y: Int(content.minY + content.height * 0.2))
+            #expect(sample.0 > 150 && sample.2 < 90)
+        }
+        let late = pixels(of: StudioCompositor.compose(plan: renderPlan, screen: CIImage(cgImage: frame), camera: nil, outputTime: 1.95, frameDuration: 1.0 / 60), size: layout.canvas)
+        let right = color(late, x: Int(content.minX + content.width * 0.9), y: Int(content.minY + content.height * 0.2))
+        #expect(right.2 > 150 && right.0 < 90)
     }
 
     @Test func emptyTimelineRefusesToBuild() async throws {

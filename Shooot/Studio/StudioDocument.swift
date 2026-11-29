@@ -139,13 +139,15 @@ final class StudioDocument {
 
     /// Short side of the preview frames: sharp in the window, cheap enough for 60 fps.
     var previewShortSide: Int {
-        let native = StudioLayout.nativeShortSide(aspect: edit.frame, style: edit.style, source: events.pixelSize)
-        return min(1080, max(360, native))
+        min(1080, max(360, nativeShortSide))
     }
 
     var nativeShortSide: Int {
-        StudioLayout.nativeShortSide(aspect: edit.frame, style: edit.style, source: events.pixelSize)
+        StudioLayout.nativeShortSide(aspect: edit.frame, style: edit.style, source: events.pixelSize, framing: framing)
     }
+
+    /// Fit or Fill, as chosen or as the frame suggests.
+    var framing: StudioEdit.Framing { edit.resolvedFraming(source: events.pixelSize) }
 
     var previewCanvas: CGSize {
         StudioLayout.canvasSize(aspect: edit.frame, style: edit.style, source: events.pixelSize, shortSide: previewShortSide)
@@ -553,6 +555,10 @@ final class StudioDocument {
     /// Settings bounded by the source (no 4K for a 1080p recording).
     var effectiveExportSettings: StudioExportSettings {
         var settings = exportSettings
+        // A GIF's size follows the GIF recording setting until one is picked here.
+        if settings.format == .gif {
+            settings.resolution = settings.gifResolution ?? StudioExportSettings.Resolution(gifWidth: Preferences.shared.gifSize.rawValue)
+        }
         let available = StudioExportSettings.available(native: nativeShortSide, format: settings.format)
         if !available.contains(settings.resolution) { settings.resolution = available.last ?? .p720 }
         // A GIF can't carry subtitles: they are burned in instead.
@@ -571,7 +577,7 @@ final class StudioDocument {
         let composition = try StudioComposition.build(
             sources: sources, timeline: plan.timeline, audioOffset: events.audioOffset,
             cameraOffset: events.camera?.offset, plan: StudioPlanBox(plan),
-            frameRate: gif ? 30 : settings.fps, includeAudio: !gif
+            frameRate: gif ? Int(RecordingMath.gifFrameRate) : settings.fps, includeAudio: !gif
         )
         // Reported on the main actor at most every half percent (frames arrive much faster).
         let throttle = ProgressThrottle()
@@ -739,17 +745,31 @@ enum StudioDelivery {
         let preferences = Preferences.shared
         if preferences.copyToClipboard { RecordingFiles.copy(url) }
         let show = HUD.Action(title: "Show") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+        // The real size of what was written, next to where it went.
+        let size = ((try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize).map {
+            ByteCountFormatter.string(fromByteCount: Int64($0), countStyle: .file)
+        }
         if preferences.saveToFolder {
             let folder = CaptureOutput.friendlyPath(url.deletingLastPathComponent())
             HUD.shared.show(
                 symbol: "checkmark",
                 title: preferences.copyToClipboard ? "Copied and saved" : "Saved",
-                detail: String(localized: "In \(folder)"),
+                detail: [String(localized: "In \(folder)"), size].compactMap { $0 }.joined(separator: " · "),
                 action: show,
                 duration: 4
             )
+        } else if preferences.copyToClipboard {
+            HUD.shared.show(symbol: "checkmark", title: "Copied to clipboard", detail: size, action: show, duration: 4)
         } else {
-            HUD.shared.show(symbol: "checkmark", title: preferences.copyToClipboard ? "Copied to clipboard" : "Exported", action: show, duration: 4)
+            // Only in the temporary folder (macOS keeps it for days): Show is the way to
+            // keep it, so the notice stays up longer.
+            HUD.shared.show(
+                symbol: "checkmark",
+                title: "Exported",
+                detail: [String(localized: "Not saved to a folder: use Show to keep it."), size].compactMap { $0 }.joined(separator: " · "),
+                action: show,
+                duration: 8
+            )
         }
     }
 }

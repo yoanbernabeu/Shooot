@@ -124,7 +124,9 @@ struct StudioExportSheet: View {
     }
 
     private var resolution: Binding<StudioExportSettings.Resolution> {
-        Binding(get: { settings.resolution }, set: { document.exportSettings.resolution = $0 })
+        Binding(get: { settings.resolution }, set: { value in
+            if settings.format == .gif { document.exportSettings.gifResolution = value } else { document.exportSettings.resolution = value }
+        })
     }
 
     private func resolutionTitle(_ resolution: StudioExportSettings.Resolution) -> String {

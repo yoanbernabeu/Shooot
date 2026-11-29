@@ -199,7 +199,7 @@ private struct StudioPreview: View {
         if document.hasCamera, document.edit.camera.visible {
             GeometryReader { proxy in
                 let scale = proxy.size.width / max(canvas.width, 1)
-                let layout = StudioLayout(aspect: document.edit.frame, style: document.edit.style, source: document.events.pixelSize, shortSide: document.previewShortSide)
+                let layout = StudioLayout(edit: document.edit, source: document.events.pixelSize, shortSide: document.previewShortSide)
                 let rect = layout.cameraRect(document.edit.camera)
                 let shape = RoundedRectangle(cornerRadius: StudioLayout.cameraCornerRadius(document.edit.camera.shape, side: rect.width) * scale, style: .continuous)
                 shape

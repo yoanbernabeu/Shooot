@@ -50,6 +50,14 @@ final class StudioController {
         }
     }
 
+    /// Brings every open studio back to the front (Dock icon clicked while they were hidden
+    /// or minimised). Returns `false` when none is open.
+    func showOpenStudios() -> Bool {
+        guard !sessions.isEmpty else { return false }
+        for session in sessions.values { session.show() }
+        return true
+    }
+
     /// Closes the studio of a project (removed from the history).
     func close(projectID: UUID) {
         sessions[projectID]?.close()
@@ -148,10 +156,11 @@ final class StudioSession: NSObject, NSWindowDelegate {
     func show() {
         if !isOpen {
             isOpen = true
-            AppActivation.windowOpened()
+            AppActivation.windowOpened(self)
             installKeyMonitor()
         }
         NSApp.activate()
+        if window.isMiniaturized { window.deminiaturize(nil) }
         window.orderFrontRegardless()
         window.makeKey()
     }
@@ -171,7 +180,7 @@ final class StudioSession: NSObject, NSWindowDelegate {
         document.close()
         if isOpen {
             isOpen = false
-            AppActivation.windowClosed()
+            AppActivation.windowClosed(self)
         }
         onClose?()
     }

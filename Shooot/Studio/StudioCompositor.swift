@@ -111,7 +111,8 @@ nonisolated final class StudioCompositor: NSObject, AVVideoCompositing, @uncheck
         let viewport = plan.zoom.viewport(at: sourceTime)
         let previousViewport = plan.zoom.viewport(at: previousSourceTime)
         let contentRect = plan.contentRect
-        let pixelsPerPoint = contentRect.width / max(plan.pointSize.width, 1) * CGFloat(viewport.scale)
+        // The visible part of the recording, in points, spans the content area.
+        let pixelsPerPoint = contentRect.width / max(plan.pointSize.width * viewport.rect.width, 1e-6)
         let frame = StudioFrameContext(
             sourceTime: sourceTime,
             outputTime: outputTime,

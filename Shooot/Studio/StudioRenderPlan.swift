@@ -115,7 +115,7 @@ nonisolated final class StudioRenderPlan: @unchecked Sendable {
         self.defaultCursor = defaultCursor
         pointSize = events.pointSize.width > 0 ? events.pointSize : events.pixelSize
         let samples = events.cursor
-        zoom = ZoomPath(segments: edit.zoom.segments) { CursorPath.rawPosition(samples, at: $0) }
+        zoom = ZoomPath(segments: edit.zoom.segments, extent: layout.cropExtent, duration: sourceDuration) { CursorPath.rawPosition(samples, at: $0) }
 
         let canvas = layout.canvas
         contentRect = CGRect(

@@ -149,4 +149,68 @@ import Testing
         #expect(blurred.extent == content)
         #expect(StudioMotionBlur.cap(for: content.size) <= min(content.width, content.height) * 0.02 + 1e-9)
     }
+
+    /// Frame-by-frame blur over a typical 0.6 s zoom transition, sampled exactly like the
+    /// compositor does (previous frame one output frame earlier, mapped through the timeline).
+    @Test(arguments: [(30, false), (60, false), (30, true), (60, true)])
+    func zoomTransitionBlurStaysSubtle(fps: Int, trimmed: Bool) {
+        let size = CGSize(width: 864, height: 486) // 960×540 frame minus its padding.
+        let segment = StudioEdit.ZoomSegment(start: 2, end: 5, scale: 2, target: .point(x: 0.3, y: 0.35), transition: 0.6)
+        let zoom = ZoomPath(segments: [segment]) { _ in nil }
+        let clips = trimmed
+            ? [StudioEdit.Clip(start: 1.3, end: 3, speed: 2), StudioEdit.Clip(start: 4.6, end: 6)]
+            : [StudioEdit.Clip(start: 0, end: 6)]
+        let timeline = StudioTimeline(clips: clips, sourceDuration: 6)
+        let cap = StudioMotionBlur.cap(for: size)
+        let frameDuration = 1 / Double(fps)
+        var blurred = 0
+        for frame in 0..<Int(timeline.outputDuration * Double(fps)) {
+            let output = Double(frame) * frameDuration
+            let source = timeline.sourceTime(forOutput: output)
+            let previous = timeline.sourceTime(forOutput: max(0, output - frameDuration))
+            guard timeline.clipIndex(atSource: previous) == timeline.clipIndex(atSource: source),
+                  let blur = StudioMotionBlur.blur(from: zoom.viewport(at: previous), to: zoom.viewport(at: source), size: size)
+            else { continue }
+            blurred += 1
+            #expect(blur.length <= cap + 1e-9)
+            if case let .radial(center, amount, length) = blur {
+                // The filter's own amount, converted back to pixels at the farthest corner.
+                let smear = amount * StudioMotionBlur.zoomBlurSpread * StudioMotionBlur.farthestCorner(from: center, size: size)
+                #expect(abs(smear - length) < 1e-6)
+                #expect(amount < 1.5)
+            }
+        }
+        #expect(blurred > 0)
+        #expect(cap <= min(size.width, size.height) * 0.02 + 1e-9)
+    }
+
+    /// Checks `zoomBlurSpread` against Core Image itself: a thin line near the frame edge
+    /// must not smear further than the cap.
+    @Test func zoomBlurAmountMatchesCoreImage() throws {
+        let size = CGSize(width: 960, height: 540)
+        let rect = CGRect(origin: .zero, size: size)
+        let cap = StudioMotionBlur.cap(for: size)
+        let from = Viewport.full
+        let to = Viewport(center: CGPoint(x: 0.5, y: 0.5), scale: 1.08)
+        guard case let .radial(center, amount, length)? = StudioMotionBlur.blur(from: from, to: to, size: size) else {
+            Issue.record("Expected a zoom blur")
+            return
+        }
+        #expect(length == cap)
+        let lineX = 900
+        let line = CIImage(color: .white).cropped(to: CGRect(x: lineX, y: 0, width: 1, height: Int(size.height)))
+        let image = line.composited(over: CIImage(color: .black).cropped(to: rect))
+        let blurred = image.clampedToExtent().applyingFilter("CIZoomBlur", parameters: [
+            kCIInputCenterKey: CIVector(x: center.x * size.width, y: (1 - center.y) * size.height),
+            kCIInputAmountKey: amount,
+        ]).cropped(to: rect)
+        let width = Int(size.width)
+        var row = [UInt8](repeating: 0, count: width * 4)
+        CIContext().render(blurred, toBitmap: &row, rowBytes: width * 4, bounds: CGRect(x: 0, y: Int(size.height) / 2, width: width, height: 1), format: .RGBA8, colorSpace: nil)
+        let lit = (0..<width).filter { row[$0 * 4] > 3 }
+        let spread = CGFloat((lit.max() ?? lineX) - (lit.min() ?? lineX))
+        // The line sits 420 px from the centre, the farthest corner ~551 px: shorter smear.
+        #expect(spread <= cap + 2)
+        #expect(spread >= 2)
+    }
 }
