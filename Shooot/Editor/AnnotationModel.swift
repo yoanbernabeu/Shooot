@@ -401,6 +401,8 @@ final class AnnotationDocument {
         let appliedStyleID: UUID?
         let style: AnnotationStyle
         let image: CGImage
+        /// Name of the action this snapshot undoes (“Undo Auto-balance”), if it has one.
+        var actionName: String?
     }
     private var undoStack: [Snapshot] = []
     private var redoStack: [Snapshot] = []
@@ -471,7 +473,13 @@ final class AnnotationDocument {
 
     // MARK: History
 
-    func checkpoint() {
+    /// Name of the action Undo would revert, if it has one.
+    var undoActionName: String? { undoStack.last?.actionName }
+    var redoActionName: String? { redoStack.last?.actionName }
+
+    func checkpoint(named actionName: String? = nil) {
+        var snapshot = self.snapshot
+        snapshot.actionName = actionName
         undoStack.append(snapshot)
         if undoStack.count > 200 { undoStack.removeFirst() }
         redoStack.removeAll()
@@ -479,13 +487,17 @@ final class AnnotationDocument {
 
     func undo() {
         guard let snapshot = undoStack.popLast() else { return }
-        redoStack.append(self.snapshot)
+        var current = self.snapshot
+        current.actionName = snapshot.actionName
+        redoStack.append(current)
         restore(snapshot)
     }
 
     func redo() {
         guard let snapshot = redoStack.popLast() else { return }
-        undoStack.append(self.snapshot)
+        var current = self.snapshot
+        current.actionName = snapshot.actionName
+        undoStack.append(current)
         restore(snapshot)
     }
 

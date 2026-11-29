@@ -76,9 +76,9 @@ struct EditorView: View {
                 .buttonStyle(.plain)
                 .help(Text("Fit to window (⌘0)"))
             }
-            IconButton(symbol: "arrow.uturn.backward", label: "Undo") { document.undo() }
+            IconButton(symbol: "arrow.uturn.backward", label: "Undo", hint: document.undoActionName.map { "Undo \($0)" }) { document.undo() }
                 .disabled(!document.canUndo)
-            IconButton(symbol: "arrow.uturn.forward", label: "Redo") { document.redo() }
+            IconButton(symbol: "arrow.uturn.forward", label: "Redo", hint: document.redoActionName.map { "Redo \($0)" }) { document.redo() }
                 .disabled(!document.canRedo)
         }
         .padding(4)
@@ -115,6 +115,8 @@ struct EditorView: View {
             IconButton(symbol: "arrow.up.and.down.righttriangle.up.righttriangle.down", label: "Flip Vertical") {
                 document.apply(.flipVertical)
             }
+            Rectangle().fill(Theme.hairline).frame(width: 0.5, height: 18).padding(.horizontal, 5)
+            IconButton(symbol: "viewfinder", label: "Auto-balance", hint: "Auto-balance (⇧⌘B)") { document.performAutoBalance() }
             if document.cropRect != nil {
                 Rectangle().fill(Theme.hairline).frame(width: 0.5, height: 18).padding(.horizontal, 5)
                 Button("Reset Crop") { document.resetCrop() }
@@ -255,6 +257,8 @@ struct EditorView: View {
         let beginEdit: (Bool) -> Void = { editing in if editing { document.checkpoint() } }
 
         return HStack(spacing: 12) {
+            IconButton(symbol: "viewfinder", label: "Auto-balance", hint: "Auto-balance (⇧⌘B)") { document.performAutoBalance() }
+            Rectangle().fill(Theme.hairline).frame(width: 0.5, height: 18)
             HStack(spacing: 5) {
                 BackgroundSwatch(preset: nil, isSelected: document.background == nil) {
                     document.setBackground(nil)
