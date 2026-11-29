@@ -351,12 +351,13 @@ final class SelectionView: NSView {
             modeBar.toggleFormat()
             return
         }
-        // "C": copies the color of the pixel targeted by the loupe.
+        // "C": copies the color of the pixel targeted by the loupe, in the colour picker's format.
         if event.charactersIgnoringModifiers?.lowercased() == "c", event.modifierFlags.intersection(.deviceIndependentFlagsMask).isEmpty,
-           !loupe.isHidden, let hex = loupe.currentHex {
+           !loupe.isHidden, let color = loupe.currentColor {
+            let text = color.formatted(Preferences.shared.colorFormat)
             NSPasteboard.general.clearContents()
-            NSPasteboard.general.setString(hex, forType: .string)
-            HUD.shared.show(symbol: "eyedropper", title: "Colour copied", detail: hex, duration: 1.4)
+            NSPasteboard.general.setString(text, forType: .string)
+            HUD.shared.show(symbol: "eyedropper", title: "Colour copied", detail: text, swatch: color.cgColor, duration: 1.4)
             return
         }
         if nudge(event) { return }
