@@ -10,7 +10,6 @@ Nothing here is a promise or a date: order reflects priority.
 - **Screen access at first launch** — ask for Screen Recording permission in the welcome window, with a line explaining why, instead of at the first capture.
 - **Smart eraser** — brush over any element in the editor to remove it; the area is filled with the surrounding background, so nothing shows it was there.
 - **Remove background** — one click in the editor isolates the main subject (a person, a product, a logo) and makes the rest transparent, on your Mac.
-- **Blur** — a blur tool next to redaction and pixelate, strong enough that blurred text can't be read back.
 - **Auto-balance** — one click trims empty margins around the content and centers it on the background, ready to post.
 
 ## Later
