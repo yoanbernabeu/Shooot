@@ -4,10 +4,22 @@ import Install from '../components/Install.astro';
 import Nav from '../components/Nav.astro';
 import Footer from '../components/Footer.astro';
 import Shot from '../components/Shot.astro';
+import Compare from '../components/Compare.astro';
+import Modes from '../components/Modes.astro';
+import { Image } from 'astro:assets';
 import editor from '../assets/screens/editor.png';
 import background from '../assets/screens/background.png';
-import redact from '../assets/screens/redact.png';
+import redactBefore from '../assets/screens/redact-before.png';
+import redactAfter from '../assets/screens/redact-after.png';
 import history from '../assets/screens/history.png';
+import historySearch from '../assets/screens/history-search.png';
+import modeArea from '../assets/screens/mode-area.png';
+import modeScrolling from '../assets/screens/mode-scrolling.png';
+import modeText from '../assets/screens/mode-text.png';
+import modePin from '../assets/screens/mode-pin.png';
+import modeOverlay from '../assets/screens/mode-overlay.png';
+import modeScrollingResult from '../assets/screens/mode-scrolling-result.png';
+import modeShortcuts from '../assets/screens/mode-shortcuts.png';
 import { repo, version } from '../site';
 
 // Capture modes and their default shortcuts (from the README). Modes without a default shortcut have none.
@@ -15,16 +27,22 @@ const capture: [string, string][] = [
   ['Area', '⇧ ⌘ 2'], ['Window', '⇧ ⌘ 6'], ['Full screen', '⇧ ⌘ 1'], ['Scrolling', '⇧ ⌘ 7'],
   ['Text (OCR)', '⇧ ⌘ 8'], ['Previous area', '⇧ ⌘ 9'], ['All-in-one', '⌃ ⇧ ⌘ 2'], ['History', '⇧ ⌘ 0'],
 ];
-const extras = [
-  'Pixel loupe while you select',
-  'Self-timer',
-  'QR codes, read on device',
-  'Pin a capture above every window',
-  'Quick-access overlay, drag & drop anywhere',
-  'Combine captures into one',
-  'Hide desktop icons while you shoot',
-  'Pixelate, blur, spotlight, crop, rotate',
+const modes = [
+  { id: 'area', name: 'Area', keys: '⇧⌘2', line: 'Pixel loupe, live size and the color under the cursor.', src: modeArea,
+    alt: 'Area selection over a revenue chart, with a 750 × 300 size readout and a pixel loupe showing #F5F5F4' },
+  { id: 'scrolling', name: 'Scrolling', keys: '⇧⌘7', line: 'Scroll the page, Shooot stitches it into one tall image.', src: modeScrolling,
+    alt: 'Scrolling capture of a changelog page, with the Scroll to capture panel and its Done button',
+    result: modeScrollingResult, resultAlt: 'The stitched result: the whole changelog page as one tall image' },
+  { id: 'text', name: 'Text', keys: '⇧⌘8', line: 'Select any text on screen. It is on your clipboard.', src: modeText,
+    alt: 'A stack trace in a code editor, with a 5 lines copied confirmation at the top' },
+  { id: 'pin', name: 'Pin', line: 'Float a capture above every window while you work.', src: modePin,
+    alt: 'A pinned revenue chart floating above a code editor' },
+  { id: 'overlay', name: 'After capture', line: 'Annotate, copy, pin, or drag it straight into another app.', src: modeOverlay,
+    alt: 'The quick-access card in the corner of the screen after a capture, with Annotate and Copy buttons' },
+  { id: 'shortcuts', name: 'Shortcuts', line: 'Any key, any combo. Even F19 on its own.', src: modeShortcuts,
+    alt: 'Shooot Settings, Shortcuts tab: Capture area is set to F19 alone' },
 ];
+const extras = 'Also: self-timer, QR codes, combine captures, hide desktop icons while you shoot.';
 const facts: [string, string][] = [
   ['Price', '€0'], ['License', 'MIT'], ['Network requests', '0'],
 ];
@@ -70,13 +88,14 @@ const facts: [string, string][] = [
           <h2>Share the bug, not the&nbsp;customer.</h2>
           <p>One click hides emails, card numbers, IBANs, phone numbers, addresses, names and tokens. Detected on your Mac.</p>
         </header>
-        <Shot
-          src={redact}
-          alt="A support ticket after Hide personal info: the customer's name, email, card number, IBAN, phone and address are covered with black bars"
-          focus={[33, 14.2, 13.6, 5.4]}
+        <Compare
+          before={redactBefore}
+          after={redactAfter}
+          alt="A support ticket in the Shooot editor, before and after Hide personal info: the customer's name, email, card number, IBAN, phone and address get covered with black bars"
+          label="Slide to compare the ticket before and after Hide personal info"
+          focus={[35.8, 11.9, 10.6, 3.5]}
           tag="1 click · on device"
           sizes="(max-width: 1180px) 100vw, 1180px"
-          pan={165}
         />
       </div>
     </section>
@@ -89,14 +108,18 @@ const facts: [string, string][] = [
           <h2>Last week's capture. Still editable.</h2>
           <p>Arrows stay arrows, text stays text. Search finds any capture by the words inside it.</p>
         </header>
-        <Shot
-          src={history}
-          alt="The History window: captures grouped by day, with a search field for the text inside captures"
-          focus={[73.8, 1.2, 25, 5.2]}
-          tag="Search text in captures"
-          sizes="(max-width: 960px) 100vw, 900px"
-          pan={100}
-                  />
+        <figure class="shot swap" data-swap>
+          <div class="shot-frame">
+            <div class="shot-inner swap-stage">
+              <Image src={history} alt="The History window: eight captures grouped by day, each still editable" widths={[800, 1400]} sizes="(max-width: 960px) 100vw, 760px" loading="lazy" data-swap-view="all" />
+              <Image src={historySearch} alt="The same History window filtered by the word invoice: only the captures that contain it remain" widths={[800, 1400]} sizes="(max-width: 960px) 100vw, 760px" loading="lazy" data-swap-view="search" />
+            </div>
+          </div>
+          <div class="swap-switch" role="group" aria-label="History view">
+            <button type="button" aria-pressed="true" data-swap-to="all">All captures</button>
+            <button type="button" aria-pressed="false" data-swap-to="search">Search <kbd>invoice</kbd></button>
+          </div>
+        </figure>
       </div>
     </section>
 
@@ -127,16 +150,15 @@ const facts: [string, string][] = [
           <h2>Every way to grab the screen.</h2>
           <p>Every shortcut is yours to change, even F19 alone. Screenshots only: no video, no GIF.</p>
         </header>
+        <Modes modes={modes} />
         <div class="spec">
           <dl class="spec-keys">
             {capture.map(([name, combo]) => (
               <div><dt>{name}</dt><dd>{combo.split(' ').map((k) => <kbd>{k}</kbd>)}</dd></div>
             ))}
           </dl>
-          <ul class="spec-list">
-            {extras.map((e) => <li>{e}</li>)}
-          </ul>
         </div>
+        <p class="spec-extras">{extras} <a class="more-link" href={`${import.meta.env.BASE_URL.replace(/\/?$/, '/')}features/`}>All features →</a></p>
       </div>
     </section>
 

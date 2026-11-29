@@ -1,0 +1,39 @@
+---
+// Before/after of the same screenshot. The "after" layer is revealed from the left by a handle;
+// a native range input drives it, so it works with mouse, touch and keyboard.
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+
+interface Props {
+  before: ImageMetadata;
+  after: ImageMetadata;
+  alt: string;
+  label: string;
+  /** AF bracket in percent of the image: [left, top, width, height]. */
+  focus?: [number, number, number, number];
+  tag?: string;
+  sizes: string;
+}
+const { before, after, alt, label, focus, tag, sizes } = Astro.props;
+const widths = [800, 1400, 2000, 2600].filter((v) => v <= after.width);
+---
+<figure class="shot compare" data-compare style="--pos:50%">
+  <div class="shot-frame compare-frame">
+    <div class="shot-inner">
+      <Image src={before} alt="" widths={widths} sizes={sizes} loading="lazy" />
+      <div class="compare-after" aria-hidden="true">
+        <Image src={after} alt="" widths={widths} sizes={sizes} loading="lazy" />
+      </div>
+      <div class="compare-handle" aria-hidden="true"><span></span></div>
+      <span class="compare-label compare-label-after" aria-hidden="true">After</span>
+      <span class="compare-label compare-label-before" aria-hidden="true">Before</span>
+      {focus && (
+        <div class="af" style={`left:${focus[0]}%;top:${focus[1]}%;width:${focus[2]}%;height:${focus[3]}%`} data-af aria-hidden="true">
+          <span class="af-tag">{tag}</span>
+        </div>
+      )}
+      <input class="compare-range" type="range" min="0" max="100" value="50" aria-label={label} />
+    </div>
+  </div>
+  <figcaption class="sr-only">{alt}</figcaption>
+</figure>
