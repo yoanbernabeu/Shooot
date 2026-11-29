@@ -20,6 +20,13 @@ import modePin from '../assets/screens/mode-pin.png';
 import modeOverlay from '../assets/screens/mode-overlay.png';
 import modeScrollingResult from '../assets/screens/mode-scrolling-result.png';
 import modeShortcuts from '../assets/screens/mode-shortcuts.png';
+import modeColour from '../assets/screens/mode-colour.png';
+import eraserBefore from '../assets/screens/eraser-before.png';
+import eraserAfter from '../assets/screens/eraser-after.png';
+import cutoutBefore from '../assets/screens/cutout-before.png';
+import cutoutAfter from '../assets/screens/cutout-after.png';
+import balanceBefore from '../assets/screens/balance-before.png';
+import balanceAfter from '../assets/screens/balance-after.png';
 import { repo, version, faq } from '../site';
 
 // Capture modes and their default shortcuts (from the README). Modes without a default shortcut have none.
@@ -36,12 +43,24 @@ const modes = [
     result: modeScrollingResult, resultAlt: 'The stitched result: the whole changelog page as one tall image' },
   { id: 'text', name: 'Text', keys: '⇧⌘8', line: 'Select any text on screen. It is on your clipboard.', src: modeText,
     alt: 'A stack trace in a code editor, with a 5 lines copied confirmation at the top' },
+  { id: 'colour', name: 'Colour', keys: '⌃⇧⌘C', line: 'Any pixel on screen, copied as HEX, RGB or HSL.', src: modeColour,
+    alt: 'The colour picker loupe on the edge of a blue bar chart, reading #5A73FF' },
   { id: 'pin', name: 'Pin', line: 'Float a capture above every window while you work.', src: modePin,
     alt: 'A pinned revenue chart floating above a code editor' },
   { id: 'overlay', name: 'After capture', line: 'Annotate, copy, pin, or drag it straight into another app.', src: modeOverlay,
     alt: 'The quick-access card in the corner of the screen after a capture, with Annotate and Copy buttons' },
   { id: 'shortcuts', name: 'Shortcuts', line: 'Any key, any combo. Even F19 on its own.', src: modeShortcuts,
     alt: 'Shooot Settings, Shortcuts tab: Capture area is set to F19 alone' },
+];
+// Editor retouch tools, each shown as a before/after of the same capture.
+const retouch = [
+  { id: 'erase', name: 'Smart eraser', keys: 'E', before: eraserBefore, after: eraserAfter,
+    focus: [59.3, 44.7, 22.8, 5.8] as [number, number, number, number], tag: 'Brushed over',
+    alt: 'A revenue dashboard in the editor, before and after the smart eraser: a yellow TODO sticky note above the chart is gone, the white card behind it is intact' },
+  { id: 'cutout', name: 'Remove background', keys: '⇧E', before: cutoutBefore, after: cutoutAfter,
+    alt: 'The Shooot icon photographed on a wooden desk with a coffee cup, then cut out and placed on a blue background with a shadow that follows its shape' },
+  { id: 'balance', name: 'Auto-balance', keys: '⇧⌘B', before: balanceBefore, after: balanceAfter,
+    alt: 'A sign-in card lost in the corner of a wide white capture, then trimmed and centred on a blue background' },
 ];
 const extras = 'Also: self-timer, QR codes, combine captures, hide desktop icons while you shoot.';
 const facts: [string, string][] = [
@@ -165,6 +184,30 @@ const facts: [string, string][] = [
           sizes="(max-width: 1180px) 100vw, 1180px"
           pan={165}
         />
+      </div>
+    </section>
+
+    <!-- Retouch: three editor tools, one before/after each. -->
+    <section class="chapter" id="retouch">
+      <div class="wrap">
+        <header class="chapter-head">
+          <span class="label">Retouch</span>
+          <h2>Clean it up before&nbsp;sharing.</h2>
+          <p>Erase what should not be there, cut out the subject, frame it in one key. On your Mac.</p>
+        </header>
+        <div class="retouch" data-retouch>
+          <div class="swap-switch" role="tablist" aria-label="Retouch tools">
+            {retouch.map((r, i) => (
+              <button type="button" role="tab" aria-selected={i === 0 ? 'true' : 'false'} data-retouch-to={r.id}>{r.name} <kbd>{r.keys}</kbd></button>
+            ))}
+          </div>
+          {retouch.map((r, i) => (
+            <div class="retouch-panel" role="tabpanel" data-retouch-panel={r.id} hidden={i !== 0}>
+              <Compare before={r.before} after={r.after} alt={r.alt} label={`Slide to compare before and after ${r.name}`}
+                focus={r.focus} tag={r.tag} sizes="(max-width: 1180px) 100vw, 1180px" />
+            </div>
+          ))}
+        </div>
       </div>
     </section>
 

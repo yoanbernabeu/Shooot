@@ -115,6 +115,16 @@ for (const fig of document.querySelectorAll<HTMLElement>('[data-swap]')) {
   if (!reduced) onceInView(fig, () => setTimeout(() => { if (!touched) show('search'); }, 1400));
 }
 
+// Retouch tools: one before/after per tool, switched by the segmented control.
+for (const root of document.querySelectorAll<HTMLElement>('[data-retouch]')) {
+  const buttons = [...root.querySelectorAll<HTMLButtonElement>('[data-retouch-to]')];
+  const panels = [...root.querySelectorAll<HTMLElement>('[data-retouch-panel]')];
+  buttons.forEach((b) => b.addEventListener('click', () => {
+    buttons.forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+    panels.forEach((p) => { p.hidden = p.dataset.retouchPanel !== b.dataset.retouchTo; });
+  }));
+}
+
 // Capture modes: tabs with arrow keys; auto-advance while in view until the visitor picks one.
 for (const root of document.querySelectorAll<HTMLElement>('[data-modes]')) {
   const tabs = [...root.querySelectorAll<HTMLButtonElement>('.mode-tab')];
