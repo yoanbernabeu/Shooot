@@ -189,7 +189,11 @@ final class QuickAccessOverlay {
             },
             open: {
                 if let url = model.mediaURL { NSWorkspace.shared.open(url) }
-            }
+            },
+            edit: StudioController.canOpen(model.projectID) ? { [weak self, weak card] in
+                StudioController.shared.open(projectID: model.projectID)
+                if let card { self?.dismiss(card) }
+            } : nil
         )
     }
 

@@ -37,6 +37,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let raw = environment["SHOOOT_OPEN_PROJECT"], let id = UUID(uuidString: raw) {
             CaptureController.shared.editor.open(projectID: id)
         }
+        // `SHOOOT_OPEN_STUDIO=<uuid>` opens a library recording in the Video studio.
+        if let raw = environment["SHOOOT_OPEN_STUDIO"], let id = UUID(uuidString: raw) {
+            StudioController.shared.open(projectID: id)
+        }
         if environment["SHOOOT_OPEN"] == "history" {
             HistoryWindowController.shared.show()
         }

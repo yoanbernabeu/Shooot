@@ -72,6 +72,8 @@ struct OverlayActions {
     var dragProvider: () -> NSItemProvider
     /// Recordings: plays the file in the default app.
     var open: () -> Void = {}
+    /// Recordings with studio data: opens the Video studio.
+    var edit: (() -> Void)?
 }
 
 /// Post-capture thumbnail: just the image; actions appear only on hover.
@@ -114,7 +116,7 @@ struct OverlayCardView: View {
             withAnimation(.easeOut(duration: 0.15)) { model.isHovering = hovering }
             actions.hoverChanged(hovering)
         }
-        .onTapGesture(count: 2, perform: model.recording == nil ? actions.annotate : actions.open)
+        .onTapGesture(count: 2, perform: model.recording == nil ? actions.annotate : (actions.edit ?? actions.open))
         .onDrag { actions.dragProvider() }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityLabel)
@@ -122,6 +124,7 @@ struct OverlayCardView: View {
         .accessibilityAction(named: Text("Copy"), actions.copy)
         .accessibilityAction(named: model.recording == nil ? Text("Pin to Screen") : Text("Save As…"), model.recording == nil ? actions.pin : actions.saveAs)
         .accessibilityAction(named: Text("Show in Finder"), actions.reveal)
+        .accessibilityAction(named: Text("Edit in Video Studio")) { actions.edit?() }
         .accessibilityAction(named: Text("Move to Trash"), actions.delete)
         .accessibilityAction(named: Text("Close"), actions.close)
         .overlay(alignment: .bottom) {
@@ -147,12 +150,15 @@ struct OverlayCardView: View {
         return Text("Capture, \(Int(model.pointSize.width)) by \(Int(model.pointSize.height)) points")
     }
 
-    /// Recordings: play and copy the file; no annotation or pin.
+    /// Recordings: play and copy the file, edit it in the studio when it has studio data.
     private var recordingHoverLayer: some View {
         ZStack {
             Color.black.opacity(0.45)
 
             VStack(spacing: 8) {
+                if let edit = actions.edit {
+                    TextAction(title: "Edit", action: edit)
+                }
                 TextAction(title: "Open", action: actions.open)
                 TextAction(
                     title: model.didCopy ? "Copied" : "Copy",
