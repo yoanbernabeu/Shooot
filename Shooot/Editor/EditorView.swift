@@ -497,7 +497,7 @@ struct EditorView: View {
                 Text("Hiding personal info…").font(.system(size: 12)).foregroundStyle(.secondary)
             } else if let activity = document.retouchActivity {
                 ProgressView().controlSize(.small)
-                Text(activity.label).font(.system(size: 12)).foregroundStyle(.secondary)
+                Text(activity.title).font(.system(size: 12)).foregroundStyle(.secondary)
             }
             Button(document.didCopy ? "Copied" : "Copy", action: onCopy)
                 .buttonStyle(PanelTextButtonStyle())

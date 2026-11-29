@@ -194,16 +194,24 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
     }
 
     override func mouseExited(with event: NSEvent) {
-        if hoverPoint != nil { hoverPoint = nil; needsDisplay = true }
+        setHoverPoint(nil)
     }
 
     private func updateHover(_ event: NSEvent) {
-        guard document.tool == .erase else {
-            if hoverPoint != nil { hoverPoint = nil; needsDisplay = true }
-            return
-        }
-        hoverPoint = convert(event.locationInWindow, from: nil)
-        needsDisplay = true
+        setHoverPoint(document.tool == .erase ? convert(event.locationInWindow, from: nil) : nil)
+    }
+
+    /// Moves the brush circle, redrawing only where it was and where it goes.
+    private func setHoverPoint(_ point: CGPoint?) {
+        guard point != hoverPoint else { return }
+        if let old = hoverPoint { setNeedsDisplay(brushRect(at: old)) }
+        hoverPoint = point
+        if let point { setNeedsDisplay(brushRect(at: point)) }
+    }
+
+    private func brushRect(at point: CGPoint) -> CGRect {
+        let radius = max(2, document.eraseBrushSize * geometry.scale / 2) + 3
+        return CGRect(x: point.x - radius, y: point.y - radius, width: radius * 2, height: radius * 2).integral
     }
 
     // MARK: - Rendering
@@ -233,7 +241,7 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
 
         // Cut-out subject without a background: transparency shown as a subtle graphite checkerboard.
         if document.subjectIsolated, document.background == nil || !showsComposition {
-            drawCheckerboard(in: rect, context: context)
+            drawCheckerboard(in: rect.intersection(dirtyRect), origin: rect.origin, context: context)
         }
 
         context.saveGState()
@@ -259,17 +267,23 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         context.stroke(rect.insetBy(dx: -0.5, dy: -0.5))
     }
 
-    private func drawCheckerboard(in rect: CGRect, context: CGContext) {
+    /// Squares aligned on `origin` (the canvas corner), drawn only over the visible, dirty `rect`.
+    private func drawCheckerboard(in rect: CGRect, origin: CGPoint, context: CGContext) {
+        let area = rect.intersection(bounds)
+        guard !area.isEmpty else { return }
         let square: CGFloat = 8
         context.saveGState()
-        context.clip(to: rect)
+        context.clip(to: area)
         context.setFillColor(NSColor(white: 0.17, alpha: 1).cgColor)
-        context.fill(rect)
+        context.fill(area)
         context.setFillColor(NSColor(white: 0.22, alpha: 1).cgColor)
-        let columns = Int((rect.width / square).rounded(.up)), rows = Int((rect.height / square).rounded(.up))
-        for row in 0..<rows {
-            for column in 0..<columns where (row + column) % 2 == 0 {
-                context.fill(CGRect(x: rect.minX + CGFloat(column) * square, y: rect.minY + CGFloat(row) * square, width: square, height: square))
+        let firstColumn = Int(((area.minX - origin.x) / square).rounded(.down))
+        let lastColumn = Int(((area.maxX - origin.x) / square).rounded(.up))
+        let firstRow = Int(((area.minY - origin.y) / square).rounded(.down))
+        let lastRow = Int(((area.maxY - origin.y) / square).rounded(.up))
+        for row in firstRow..<max(firstRow, lastRow) {
+            for column in firstColumn..<max(firstColumn, lastColumn) where (row + column) & 1 == 0 {
+                context.fill(CGRect(x: origin.x + CGFloat(column) * square, y: origin.y + CGFloat(row) * square, width: square, height: square))
             }
         }
         context.restoreGState()
@@ -635,7 +649,8 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
                 dragStart = nil
             } else if document.selectedID != nil {
                 document.selectedID = nil
-            } else {
+            } else if document.retouchActivity == nil {
+                // Never closes while a pixel edit is computed (it would be lost).
                 onCommand?(.close)
             }
             return

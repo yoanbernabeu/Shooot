@@ -161,7 +161,7 @@ nonisolated enum ExportWriter {
     static func write(_ image: CGImage, scale: CGFloat, format: ExportFormat, standardSize: Bool, fixedWidth: Int = 0, to url: URL) throws {
         var (output, dpiScale) = resize(image, scale: scale, standardSize: standardSize, maxWidth: fixedWidth)
         // JPEG has no transparency: flatten onto white rather than letting it turn black.
-        if format == .jpeg, let flat = flattened(output) { output = flat }
+        if format == .jpeg, hasTransparency(output), let flat = flattened(output) { output = flat }
         let type = format == .png ? UTType.png : UTType.jpeg
         guard let destination = CGImageDestinationCreateWithURL(url as CFURL, type.identifier as CFString, 1, nil) else {
             throw CocoaError(.fileWriteUnknown)
@@ -170,6 +170,27 @@ nonisolated enum ExportWriter {
         if format == .jpeg { properties[kCGImageDestinationLossyCompressionQuality] = 0.9 }
         CGImageDestinationAddImage(destination, output, properties as CFDictionary)
         guard CGImageDestinationFinalize(destination) else { throw CocoaError(.fileWriteUnknown) }
+    }
+
+    /// Does any pixel have alpha below 255? Reads the pixel bytes directly (no redraw);
+    /// an unusual pixel format counts as transparent so it still gets flattened.
+    static func hasTransparency(_ image: CGImage) -> Bool {
+        let alpha = image.alphaInfo
+        switch alpha {
+        case .none, .noneSkipFirst, .noneSkipLast: return false
+        default: break
+        }
+        guard image.bitsPerComponent == 8, image.bitsPerPixel == 32, alpha != .alphaOnly,
+              let data = image.dataProvider?.data, let base = CFDataGetBytePtr(data) else { return true }
+        var offset = alpha == .premultipliedFirst || alpha == .first ? 0 : 3
+        if image.bitmapInfo.contains(.byteOrder32Little) { offset = 3 - offset }
+        let bytesPerRow = image.bytesPerRow, width = image.width
+        guard CFDataGetLength(data) >= bytesPerRow * image.height else { return true }
+        for y in 0..<image.height {
+            let row = base + y * bytesPerRow + offset
+            for x in 0..<width where row[x * 4] != 255 { return true }
+        }
+        return false
     }
 
     /// The image composited onto white, or nil if it has no alpha channel.

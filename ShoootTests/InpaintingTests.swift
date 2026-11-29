@@ -125,6 +125,29 @@ import Testing
         #expect(maxError(result, mask: mask, expected: background) <= 1)
     }
 
+    @Test func diagonalStrokeOnAGradientLeavesNoTrace() throws {
+        // A long diagonal stroke: only the brushed band is solved, the result must still be exact.
+        let (w, h) = (300, 200)
+        let gradient: (Int, Int) -> (UInt8, UInt8, UInt8) = { x, y in (UInt8(20 + x * 2 / 3), UInt8(40 + y), 90) }
+        let source = image(width: w, height: h, color: gradient)
+        let mask = RetouchMask.stroke([CGPoint(x: 10, y: 10), CGPoint(x: 290, y: 190)], diameter: 14, scale: 1, width: w, height: h)
+        let result = try #require(Inpainter.inpaintWithPatch(source, mask: mask))
+        #expect(maxError(result.image, mask: mask, expected: gradient) <= 2)
+        #expect(result.patch.indices.count == mask.filter { $0 != 0 }.count)
+    }
+
+    @Test func patchUndoesAndRedoesExactly() throws {
+        let (w, h) = (60, 40)
+        let source = image(width: w, height: h) { x, y in (UInt8(x * 4), UInt8(y * 6), 200) }
+        let mask = rectMask(width: w, height: h, PixelRect(x: 20, y: 10, width: 15, height: 12))
+        let result = try #require(Inpainter.inpaintWithPatch(source, mask: mask))
+        let undone = try #require(result.patch.apply(to: result.image, undo: true))
+        #expect(pixels(undone) == pixels(source))
+        let redone = try #require(result.patch.apply(to: undone, undo: false))
+        #expect(pixels(redone) == pixels(result.image))
+        #expect(result.patch.byteCount == 15 * 12 * 12)
+    }
+
     @Test func emptyMaskReturnsTheSameImage() throws {
         let source = image(width: 10, height: 10) { _, _ in (1, 2, 3) }
         let result = try #require(Inpainter.inpaint(source, mask: [UInt8](repeating: 0, count: 100)))
@@ -189,6 +212,15 @@ import Testing
         let grown = RetouchMask.dilate(mask, width: 5, height: 5, radius: 1)
         #expect(grown.filter { $0 != 0 }.count == 9)
         #expect(grown[6] != 0 && grown[18] != 0 && grown[0] == 0)
+    }
+
+    @Test func clipKeepsOnlyTheCrop() {
+        var mask = [UInt8](repeating: 255, count: 10 * 6)
+        RetouchMask.clip(&mask, width: 10, height: 6, to: PixelRect(x: 2, y: 1, width: 5, height: 3))
+        #expect(RetouchMask.bounds(of: mask, width: 10, height: 6) == PixelRect(x: 2, y: 1, width: 5, height: 3))
+        #expect(mask.filter { $0 != 0 }.count == 15)
+        RetouchMask.clip(&mask, width: 10, height: 6, to: PixelRect(x: 20, y: 0, width: 5, height: 5))
+        #expect(mask.allSatisfy { $0 == 0 })
     }
 
     @Test func boundsAndExpansion() {
