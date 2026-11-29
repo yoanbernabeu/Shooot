@@ -1,0 +1,33 @@
+# Runs the unit tests on every push to main and on pull requests.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+    paths: ["Shooot/**", "ShoootTests/**", "project.yml", ".github/workflows/tests.yml"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Show toolchain
+        run: |
+          sw_vers
+          xcodebuild -version
+          defaults read -g AppleLocale || true
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Test
+        # The test bundle is not hosted and needs no signing identity.
+        run: |
+          xcodegen generate
+          xcodebuild -project Shooot.xcodeproj -scheme ShoootTests -derivedDataPath build/test \
+            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual test 2>&1 | grep -vE "^\s*$" | tail -120
+          exit ${PIPESTATUS[0]}
