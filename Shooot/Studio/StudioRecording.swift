@@ -38,6 +38,8 @@ final class StudioRecording {
     /// Starts the events, the camera file (when the bubble is live) and the clean stream.
     /// `options` are the plain recording's; never throws.
     func start(options: RecordingOptions) async {
+        // Already given up: starting now would leave the monitors and the event tap running.
+        guard !isStopped else { return }
         events.start()
         if Preferences.shared.recordShowKeys { startKeystrokes() }
         let bubble = CameraBubble.shared

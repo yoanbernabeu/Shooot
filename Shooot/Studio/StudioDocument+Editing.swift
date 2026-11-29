@@ -146,7 +146,7 @@ extension StudioDocument {
 
     /// Removes a clip (it becomes a cut). The last clip can't go: there would be no video.
     func deleteClip(_ id: UUID) {
-        guard edit.clips.count > 1 else { return NSSound.beep() }
+        guard timeline.clips.count > 1 else { return NSSound.beep() }
         var timeline = timeline
         timeline.deleteClip(id: id)
         change(String(localized: "Delete Clip")) { $0.clips = timeline.clips }

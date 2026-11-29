@@ -139,4 +139,35 @@ import Testing
         try events.write(to: url)
         #expect(try RecordingEvents.load(from: url) == events)
     }
+
+    // MARK: Resized window
+
+    @Test func unchangedWindowMapsLikeTheContent() {
+        let window = CGRect(x: 100, y: 100, width: 800, height: 600)
+        let point = CGPoint(x: 300, y: 400)
+        #expect(RecordingEventMath.normalise(point, inWindow: window, recordedSize: window.size)
+            == RecordingEventMath.normalise(point, in: window))
+    }
+
+    @Test func widerWindowIsLetterboxedVertically() {
+        // Recorded at 800 × 600, now 1600 × 600: scaled by 0.5 to 800 × 300, centred (75 pt bands).
+        let window = CGRect(x: 0, y: 0, width: 1600, height: 600)
+        let size = CGSize(width: 800, height: 600)
+        let topLeft = RecordingEventMath.normalise(CGPoint(x: 0, y: 600), inWindow: window, recordedSize: size)
+        #expect(abs(topLeft.x) < 1e-9 && abs(topLeft.y - 0.25) < 1e-9)
+        let bottomRight = RecordingEventMath.normalise(CGPoint(x: 1600, y: 0), inWindow: window, recordedSize: size)
+        #expect(abs(bottomRight.x - 1) < 1e-9 && abs(bottomRight.y - 0.75) < 1e-9)
+        let centre = RecordingEventMath.normalise(CGPoint(x: 800, y: 300), inWindow: window, recordedSize: size)
+        #expect(abs(centre.x - 0.5) < 1e-9 && abs(centre.y - 0.5) < 1e-9)
+    }
+
+    @Test func smallerWindowIsScaledUpAndPillarboxed() {
+        // Recorded at 800 × 600, now 300 × 600: scaled by 1 to 300 × 600, centred (250 pt bands).
+        let window = CGRect(x: 50, y: 50, width: 300, height: 600)
+        let size = CGSize(width: 800, height: 600)
+        let topLeft = RecordingEventMath.normalise(CGPoint(x: 50, y: 650), inWindow: window, recordedSize: size)
+        #expect(abs(topLeft.x - 250.0 / 800) < 1e-9 && abs(topLeft.y) < 1e-9)
+        let fitted = RecordingEventMath.fittedRect(CGSize(width: 200, height: 100), in: CGSize(width: 800, height: 600))
+        #expect(fitted == CGRect(x: 0, y: 100, width: 800, height: 400))
+    }
 }

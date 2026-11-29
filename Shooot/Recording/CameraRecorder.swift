@@ -130,6 +130,18 @@ nonisolated final class CameraRecorder: NSObject, AVCaptureVideoDataOutputSample
         }
     }
 
+    /// Drops the file being written (the recording failed or was given up): no more frames
+    /// are appended, the writer is cancelled and its partial file deleted.
+    func cancelRecording() {
+        videoQueue.async { [self] in
+            let url = destination?.url
+            destination = nil
+            writer?.cancelWriting()
+            reset()
+            if let url { try? FileManager.default.removeItem(at: url) }
+        }
+    }
+
     private func reset() {
         writer = nil
         writerInput = nil

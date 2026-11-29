@@ -38,9 +38,18 @@ struct CaptureProject: Codable {
     /// Screen recording: the video or GIF sits next to `original.png` (its first frame).
     /// Absent in captures and in libraries written before recordings existed.
     var recording: RecordingInfo?
+    /// The recording was edited in the Video studio (its `studio/edit.json` was saved).
+    /// Absent until then, and in libraries written before the studio existed.
+    var studioEdited: Bool?
 
-    var isEdited: Bool {
+    /// The image itself was edited (annotations, crop, background, pixel edits).
+    var hasImageEdits: Bool {
         !annotations.isEmpty || cropRect != nil || (background != nil && autoStyled != true) || editedBase == true
+    }
+
+    /// Edited in any way: work the history marks and never purges automatically.
+    var isEdited: Bool {
+        hasImageEdits || studioEdited == true
     }
 }
 
@@ -451,6 +460,23 @@ final class CaptureStore {
             items[index].pointSize = document.size
             items[index].exportURL = Self.resolveExport(project)
             if hasRedactions || pixelsEdited { items[index].recognizedText = project.recognizedText }
+        }
+    }
+
+    /// First save of a recording's Video studio edits: the recording becomes work, marked
+    /// in the history and kept by the retention purge.
+    func markStudioEdited(_ id: UUID) {
+        guard var project = project(id), project.studioEdited != true,
+              FileManager.default.fileExists(atPath: bundle(id).path)
+        else { return }
+        project.studioEdited = true
+        guard let data = try? encoder.encode(project) else { return }
+        writeProject(project, data: data, for: id)
+        if let index = items.firstIndex(where: { $0.id == id }) { items[index].isEdited = true }
+        // Removed meanwhile (undo still possible): restored as edited.
+        if var entry = trashed[id] {
+            entry.item.isEdited = true
+            trashed[id] = entry
         }
     }
 

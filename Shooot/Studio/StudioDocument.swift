@@ -83,7 +83,14 @@ final class StudioDocument {
     @ObservationIgnored private var pendingSeek: Double?
     @ObservationIgnored private var saveTask: Task<Void, Never>?
     @ObservationIgnored private var exportTask: Task<Void, Never>?
-    @ObservationIgnored private(set) var hasUnsavedChanges = false
+    @ObservationIgnored private let writer: StudioEditWriter
+    /// Bumped on every change of the edit; compared with what reached the disk.
+    @ObservationIgnored private var editRevision = 0
+    @ObservationIgnored private var savedRevision = 0
+    /// Latest revision handed to the writer (not written yet, or written).
+    @ObservationIgnored private var queuedRevision = 0
+
+    var hasUnsavedChanges: Bool { editRevision != savedRevision }
 
     /// Preview frame rate: zoom and cursor motion stay fluid even on a 30 fps recording.
     static let previewFrameRate = 60
@@ -98,6 +105,7 @@ final class StudioDocument {
         exportURL = CaptureStore.resolveExport(project)
         name = exportURL?.deletingPathExtension().lastPathComponent ?? String(localized: "Recording")
         exportSettings = Self.storedExportSettings()
+        writer = StudioEditWriter(url: bundle.edit, folder: bundle.folder)
         builder = StudioPlanBuilder(events: events, bundle: bundle, sourceDuration: sources.duration, hasCamera: sources.cameraTrack != nil, firstFrame: firstFrame)
 
         if let edit {
@@ -150,13 +158,15 @@ final class StudioDocument {
 
     var selectedClip: StudioEdit.Clip? {
         guard case let .clip(id) = selection else { return nil }
-        return edit.clips.first { $0.id == id }
+        return timeline.clips.first { $0.id == id }
     }
 
     // MARK: - Changes
 
-    /// Applies an undoable change.
+    /// Applies an undoable change. A gesture left open (a drag whose end never came) is
+    /// closed first, so its steps don't merge with this change.
     func change(_ name: String, _ body: (inout StudioEdit) -> Void) {
+        finishOpenGesture()
         let before = edit
         var updated = edit
         body(&updated)
@@ -168,12 +178,15 @@ final class StudioDocument {
 
     /// Starts a continuous change (drag, slider): one undo step for the whole gesture.
     func beginInteractiveChange() {
-        if gestureStart == nil { gestureStart = edit }
+        finishOpenGesture()
+        gestureStart = edit
     }
 
-    /// Applies a step of a continuous change, without its own undo step.
-    func interactiveChange(_ body: (inout StudioEdit) -> Void) {
-        if gestureStart == nil { gestureStart = edit }
+    /// Applies a step of a continuous change, without its own undo step. Outside a gesture
+    /// (a slider moved with the keyboard or VoiceOver, which never begins one) it is an
+    /// ordinary undoable change named `name`.
+    func interactiveChange(_ name: String? = nil, _ body: (inout StudioEdit) -> Void) {
+        guard gestureStart != nil else { return change(name ?? "", body) }
         let before = edit
         var updated = edit
         body(&updated)
@@ -190,6 +203,13 @@ final class StudioDocument {
             pendingRebuildSource = nil
             rebuildComposition(keepingSource: source)
         }
+    }
+
+    /// Ends a gesture still open: its undo step is registered and a deferred rebuild of the
+    /// player happens now.
+    private func finishOpenGesture() {
+        guard gestureStart != nil else { return }
+        endInteractiveChange("")
     }
 
     private func registerUndo(_ previous: StudioEdit, name: String) {
@@ -210,12 +230,14 @@ final class StudioDocument {
     }
 
     func undo() {
+        finishOpenGesture()
         guard undoManager.canUndo else { return }
         undoManager.undo()
         undoRevision += 1
     }
 
     func redo() {
+        finishOpenGesture()
         guard undoManager.canRedo else { return }
         undoManager.redo()
         undoRevision += 1
@@ -223,7 +245,7 @@ final class StudioDocument {
 
     private func validateSelection() {
         switch selection {
-        case let .clip(id) where !edit.clips.contains(where: { $0.id == id }): selection = .none
+        case let .clip(id) where !timeline.clips.contains(where: { $0.id == id }): selection = .none
         case let .zoom(id) where !edit.zoom.segments.contains(where: { $0.id == id }): selection = .none
         case let .hidden(id) where !edit.camera.hidden.contains(where: { $0.id == id }): selection = .none
         case let .caption(id) where !edit.captions.segments.contains(where: { $0.id == id }): selection = .none
@@ -234,7 +256,7 @@ final class StudioDocument {
 
     /// Brings the preview up to date with the edit, as cheaply as the change allows.
     private func didChange(from previous: StudioEdit) {
-        hasUnsavedChanges = true
+        editRevision += 1
         scheduleSave()
         if previous.clips != edit.clips {
             let source = pendingRebuildSource
@@ -442,23 +464,47 @@ final class StudioDocument {
         }
     }
 
-    /// Writes `edit.json` (atomically, off the main thread).
+    /// Queues a write of `edit.json` (atomic, off the main thread, in order).
     func save() {
         saveTask?.cancel()
         saveTask = nil
-        guard hasUnsavedChanges, let data = try? edit.encoded() else { return }
-        hasUnsavedChanges = false
-        let url = bundle.edit
-        // The recording was removed from the history meanwhile: nothing to save into.
-        guard FileManager.default.fileExists(atPath: bundle.folder.path) else { return }
-        Task.detached(priority: .utility) {
-            do {
-                try data.write(to: url, options: .atomic)
-            } catch {
-                await MainActor.run {
-                    HUD.shared.show(symbol: "exclamationmark.triangle", title: "Couldn't save the studio edits", detail: error.localizedDescription)
-                }
-            }
+        let revision = editRevision
+        guard revision != savedRevision, revision != queuedRevision, let data = try? edit.encoded() else { return }
+        queuedRevision = revision
+        writer.write(data) { [weak self] result in
+            Task { @MainActor in self?.didSave(result, revision: revision) }
+        }
+    }
+
+    private func didSave(_ result: Result<StudioEditWriter.Outcome, Error>, revision: Int) {
+        switch result {
+        case .success(.written):
+            savedRevision = max(savedRevision, revision)
+            CaptureStore.shared.markStudioEdited(projectID)
+        case .success(.skipped):
+            break
+        case let .failure(error):
+            // A newer save already succeeded: nothing is lost.
+            guard revision > savedRevision else { return }
+            // Still unsaved: the next change (or closing) tries again.
+            if queuedRevision == revision { queuedRevision = savedRevision }
+            HUD.shared.show(symbol: "exclamationmark.triangle", title: "Couldn't save the studio edits", detail: error.localizedDescription)
+        }
+    }
+
+    /// Writes pending edits right away, after the saves still queued, and waits.
+    private func saveNow() {
+        saveTask?.cancel()
+        saveTask = nil
+        let revision = editRevision
+        guard revision != savedRevision, let data = try? edit.encoded() else { return }
+        do {
+            guard try writer.writeNow(data) == .written else { return }
+            savedRevision = revision
+            queuedRevision = revision
+            CaptureStore.shared.markStudioEdited(projectID)
+        } catch {
+            HUD.shared.show(symbol: "exclamationmark.triangle", title: "Couldn't save the studio edits", detail: error.localizedDescription)
         }
     }
 
@@ -473,11 +519,20 @@ final class StudioDocument {
         endObserver = nil
         rateObserver = nil
         captionGenerator.cancel()
-        if hasUnsavedChanges, FileManager.default.fileExists(atPath: bundle.folder.path), let data = try? edit.encoded() {
-            try? data.write(to: bundle.edit, options: .atomic)
-            hasUnsavedChanges = false
-        }
+        finishOpenGesture()
+        saveNow()
         player.replaceCurrentItem(with: nil)
+    }
+
+    /// Quitting: saves pending edits now and stops the export and the transcription.
+    /// Returns the export still winding down (it removes its temporary file), if any.
+    func prepareForQuit() -> Task<Void, Never>? {
+        exportTask?.cancel()
+        captionGenerator.cancel()
+        pause()
+        finishOpenGesture()
+        saveNow()
+        return exportTask
     }
 
     // MARK: - Export settings
@@ -541,33 +596,38 @@ final class StudioDocument {
 
     /// Exports and delivers like a capture: saved to the captures folder, copied when the
     /// preferences say so, with a HUD to show the file. The original recording is untouched.
+    ///
+    /// Rendered into a temporary folder and moved into place only once complete, so a
+    /// cancelled or failed export (or a quit) never leaves a truncated file behind.
     func export() {
         guard exportTask == nil else { return }
         pause()
         let settings = effectiveExportSettings
         let format: RecordingFormat = settings.format == .gif ? .gif : .mp4
-        let destination = StudioDelivery.destination(name: name, format: format)
+        let name = name
         let subtitles = subtitlesToWrite(settings)
+        let work = StudioDelivery.workFolder()
+        let rendered = work.appendingPathComponent("export").appendingPathExtension(format.fileExtension)
         exportProgress = 0
         exportTask = Task { [weak self] in
             guard let self else { return }
             defer {
+                try? FileManager.default.removeItem(at: work)
                 exportTask = nil
                 exportProgress = nil
             }
             do {
-                try await render(settings, to: destination) { [weak self] value in
+                try await render(settings, to: rendered) { [weak self] value in
                     if self?.exportProgress != nil { self?.exportProgress = value }
                 }
-                if let subtitles {
-                    _ = try Self.writeSubtitles(subtitles.captions, timeline: subtitles.timeline, nextTo: destination)
-                }
+                let srt = try subtitles.flatMap { try Self.writeSubtitles($0.captions, timeline: $0.timeline, nextTo: rendered) }
+                try Task.checkCancellation()
+                let destination = try StudioDelivery.moveIntoPlace(rendered, subtitles: srt, name: name, format: format)
                 isExportSheetPresented = false
                 StudioDelivery.deliver(destination)
             } catch is CancellationError {
-                try? FileManager.default.removeItem(at: destination)
+                return
             } catch {
-                try? FileManager.default.removeItem(at: destination)
                 HUD.shared.show(symbol: "exclamationmark.triangle", title: "Couldn't export the video", detail: error.localizedDescription)
             }
         }
@@ -635,21 +695,44 @@ private nonisolated final class ProgressThrottle: @unchecked Sendable {
 
 /// Where an edited video goes, and how it is announced.
 enum StudioDelivery {
-    /// A free file in the captures folder (or a temporary one when saving is off), named
-    /// after the recording with an "edited" suffix.
-    static func destination(name: String, format: RecordingFormat) -> URL {
-        let folder: URL
-        if Preferences.shared.saveToFolder {
-            folder = CaptureOutput.folder
-        } else {
-            folder = FileManager.default.temporaryDirectory.appendingPathComponent("Shooot Studio", isDirectory: true)
-            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    /// The captures folder, or a temporary one when saving is off.
+    private static var folder: URL {
+        if Preferences.shared.saveToFolder { return CaptureOutput.folder }
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("Shooot Studio", isDirectory: true)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        return folder
+    }
+
+    /// A new temporary folder to render into, on the destination's volume when possible
+    /// (the final move is then instant).
+    static func workFolder() -> URL {
+        let manager = FileManager.default
+        if let folder = try? manager.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: folder, create: true) {
+            return folder
         }
+        let folder = manager.temporaryDirectory.appendingPathComponent("Shooot Studio \(UUID().uuidString)", isDirectory: true)
+        try? manager.createDirectory(at: folder, withIntermediateDirectories: true)
+        return folder
+    }
+
+    /// Moves a finished export (and its subtitles) to a free name in the destination folder,
+    /// named after the recording with an "edited" suffix. The .srt file keeps the video's name.
+    static func moveIntoPlace(_ video: URL, subtitles: URL?, name: String, format: RecordingFormat) throws -> URL {
+        let folder = folder
+        let manager = FileManager.default
         let base = name + " " + String(localized: "edited", comment: "Suffix of a video exported from the Video studio")
-        let fileName = RecordingMath.availableFileName(base: FileNaming.sanitize(base, date: .now), format: format) {
-            FileManager.default.fileExists(atPath: folder.appendingPathComponent($0).path)
+        let fileName = RecordingMath.availableFileName(base: FileNaming.sanitize(base, date: .now), format: format) { candidate in
+            let url = folder.appendingPathComponent(candidate)
+            return manager.fileExists(atPath: url.path)
+                || (subtitles != nil && manager.fileExists(atPath: url.deletingPathExtension().appendingPathExtension("srt").path))
         }
-        return folder.appendingPathComponent(fileName)
+        let destination = folder.appendingPathComponent(fileName)
+        try manager.moveItem(at: video, to: destination)
+        if let subtitles {
+            // The video is what counts: subtitles that can't be moved are left out.
+            try? manager.moveItem(at: subtitles, to: destination.deletingPathExtension().appendingPathExtension("srt"))
+        }
+        return destination
     }
 
     static func deliver(_ url: URL) {

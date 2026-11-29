@@ -78,10 +78,11 @@ extension StudioDocument.InspectorTab {
 struct EditBinding {
     let document: StudioDocument
 
-    func value(_ keyPath: WritableKeyPath<StudioEdit, Double>) -> Binding<Double> {
+    /// `name`: the undo step of a change made without a drag (keyboard, VoiceOver).
+    func value(_ keyPath: WritableKeyPath<StudioEdit, Double>, _ name: String) -> Binding<Double> {
         Binding(
             get: { document.edit[keyPath: keyPath] },
-            set: { value in document.interactiveChange { $0[keyPath: keyPath] = value } }
+            set: { value in document.interactiveChange(name) { $0[keyPath: keyPath] = value } }
         )
     }
 
@@ -130,11 +131,11 @@ private struct StyleTab: View {
             }
             StudioDivider()
             StudioSliderRow(label: "Padding", readout: "\(Int((document.edit.style.padding * 100).rounded())) %",
-                            value: bind.value(\.style.padding), range: 0...0.2, onEditingChanged: bind.editing(String(localized: "Change Padding")))
+                            value: bind.value(\.style.padding, String(localized: "Change Padding")), range: 0...0.2, onEditingChanged: bind.editing(String(localized: "Change Padding")))
             StudioSliderRow(label: "Corner radius", readout: "\(Int(document.edit.style.cornerRadius.rounded()))",
-                            value: bind.value(\.style.cornerRadius), range: 0...40, onEditingChanged: bind.editing(String(localized: "Change Corner Radius")))
+                            value: bind.value(\.style.cornerRadius, String(localized: "Change Corner Radius")), range: 0...40, onEditingChanged: bind.editing(String(localized: "Change Corner Radius")))
             StudioSliderRow(label: "Shadow", readout: "\(Int((document.edit.style.shadow * 100).rounded())) %",
-                            value: bind.value(\.style.shadow), range: 0...1, onEditingChanged: bind.editing(String(localized: "Change Shadow")))
+                            value: bind.value(\.style.shadow, String(localized: "Change Shadow")), range: 0...1, onEditingChanged: bind.editing(String(localized: "Change Shadow")))
         }
     }
 
@@ -177,8 +178,9 @@ private struct StyleTab: View {
             },
             set: { color in
                 let rgb = RGBColor(NSColor(color))
-                document.interactiveChange { $0.style.customColor = StudioEdit.Color(red: rgb.red, green: rgb.green, blue: rgb.blue) }
-                document.endInteractiveChange(String(localized: "Change Background"))
+                document.change(String(localized: "Change Background")) {
+                    $0.style.customColor = StudioEdit.Color(red: rgb.red, green: rgb.green, blue: rgb.blue)
+                }
             }
         )
     }
@@ -263,7 +265,9 @@ private struct SelectedZoom: View {
                 label: "Scale",
                 readout: String(format: "%.1f×", zoom.scale),
                 value: Binding(get: { zoom.scale }, set: { value in
-                    document.interactiveChange { edit in edit.updateZoom(zoom.id) { $0.scale = (value * 10).rounded() / 10 } }
+                    document.interactiveChange(String(localized: "Change Zoom Scale")) { edit in
+                        edit.updateZoom(zoom.id) { $0.scale = (value * 10).rounded() / 10 }
+                    }
                 }),
                 range: StudioEdit.ZoomSegment.scaleRange,
                 onEditingChanged: { editing in
@@ -431,7 +435,7 @@ private struct CursorTab: View {
                 .disabled(!document.hasCursor)
             Group {
                 StudioSliderRow(label: "Size", readout: String(format: "%.1f×", document.edit.cursor.size),
-                                value: bind.value(\.cursor.size), range: StudioEdit.CursorSettings.sizeRange,
+                                value: bind.value(\.cursor.size, String(localized: "Change Cursor Size")), range: StudioEdit.CursorSettings.sizeRange,
                                 onEditingChanged: bind.editing(String(localized: "Change Cursor Size")))
                 StudioRow(label: "Smoothing") {
                     StudioSegmented(options: [
@@ -486,7 +490,7 @@ private struct CameraTab: View {
                 Group {
                     StudioRow(label: "Position") { cornerPicker }
                     StudioSliderRow(label: "Size", readout: "\(Int((document.edit.camera.size * 100).rounded())) %",
-                                    value: bind.value(\.camera.size), range: StudioEdit.CameraSettings.sizeRange,
+                                    value: bind.value(\.camera.size, String(localized: "Resize Camera")), range: StudioEdit.CameraSettings.sizeRange,
                                     onEditingChanged: bind.editing(String(localized: "Resize Camera")))
                     StudioRow(label: "Shape") {
                         StudioSegmented(options: [

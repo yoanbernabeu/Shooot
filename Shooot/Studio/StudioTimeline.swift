@@ -11,6 +11,10 @@ nonisolated struct StudioTimeline: Equatable, Sendable {
     /// Shortest clip an edit may leave behind, in source seconds.
     static let minimumClip = 0.1
 
+    /// Identity of the whole-recording clip standing in for an edit without clips. Stable,
+    /// so the timeline rebuilt on every access still finds the clip it selected or changed.
+    static let wholeRecordingClipID = UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1))
+
     private(set) var clips: [Clip]
     let sourceDuration: Double
 
@@ -28,7 +32,7 @@ nonisolated struct StudioTimeline: Equatable, Sendable {
             if clip.end - clip.start > 1e-6 { sanitized.append(clip) }
         }
         self.clips = sanitized.isEmpty && clips.isEmpty && duration > 0
-            ? [Clip(start: 0, end: duration)]
+            ? [Clip(id: Self.wholeRecordingClipID, start: 0, end: duration)]
             : sanitized
     }
 

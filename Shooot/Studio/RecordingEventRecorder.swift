@@ -13,6 +13,8 @@ final class RecordingEventRecorder {
     private let cursorsFolder: URL
     /// Recorded content in global Cocoa coordinates; follows a recorded window.
     private var content: CGRect
+    /// Size of a recorded window at the start (the video's size), which it may not keep.
+    private let windowSize: CGSize?
     private var track = PointerTrack()
     private var clicks: [RecordingEvents.Click] = []
     /// Buttons held down: index of their click, where and when they went down.
@@ -31,6 +33,7 @@ final class RecordingEventRecorder {
         case let .window(info, _): info.frame
         case let .screen(screen): screen.frame
         }
+        if case .window = target { windowSize = content.size } else { windowSize = nil }
     }
 
     isolated deinit {
@@ -98,8 +101,14 @@ final class RecordingEventRecorder {
         return timer
     }
 
+    /// Normalised position in the video of a global Cocoa point.
+    private func position(of point: CGPoint) -> CGPoint {
+        guard let windowSize else { return RecordingEventMath.normalise(point, in: content) }
+        return RecordingEventMath.normalise(point, inWindow: content, recordedSize: windowSize)
+    }
+
     private func samplePointer() {
-        let position = RecordingEventMath.normalise(NSEvent.mouseLocation, in: content)
+        let position = self.position(of: NSEvent.mouseLocation)
         track.add(t: Self.now(), position: position, image: currentImage)
     }
 
@@ -108,7 +117,7 @@ final class RecordingEventRecorder {
         let location = NSEvent.mouseLocation
         switch type {
         case .leftMouseDown, .rightMouseDown, .otherMouseDown:
-            let position = RecordingEventMath.normalise(location, in: content)
+            let position = self.position(of: location)
             let kind: RecordingEvents.Click.Button = switch type {
             case .leftMouseDown: .left
             case .rightMouseDown: .right

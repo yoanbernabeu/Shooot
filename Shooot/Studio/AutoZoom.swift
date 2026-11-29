@@ -41,6 +41,16 @@ nonisolated enum AutoZoom {
     static let minimumScale = 1.25
     /// Margin kept around a group of actions in the zoomed view (normalised).
     static let framingMargin = 0.18
+    /// How far outside the recorded content a position still counts as on it (normalised):
+    /// a click on the very edge lands a hair outside after rounding.
+    static let contentTolerance = 0.02
+
+    /// The position is in the recorded content, not on another display or outside the
+    /// recorded area or window.
+    static func isOnContent(_ point: CGPoint) -> Bool {
+        let range = -contentTolerance...(1 + contentTolerance)
+        return range.contains(Double(point.x)) && range.contains(Double(point.y))
+    }
 
     /// One thing the user did, at a normalised position.
     struct Action: Equatable, Sendable {
@@ -56,16 +66,18 @@ nonisolated enum AutoZoom {
     }
 
     /// Clicks and typing spans, in time order. Typing is placed where the pointer (or the
-    /// last click) was when it started: the text field being typed in.
+    /// last click) was when it started: the text field being typed in. What happens outside
+    /// the recorded content (another display, outside the area) isn't in the video: ignored.
     static func actions(in events: RecordingEvents) -> [Action] {
-        var actions = events.clicks.map { click in
+        let clicks = events.clicks.filter { isOnContent(CGPoint(x: $0.x, y: $0.y)) }
+        var actions = clicks.map { click in
             Action(start: click.t, end: max(click.t, click.end ?? click.t), point: CGPoint(x: click.x, y: click.y), isTyping: false)
         }
         for key in events.keys where key.kind == .typing {
             let end = max(key.t, key.end ?? key.t)
-            let lastClick = events.clicks.last { $0.t <= key.t }
+            let lastClick = clicks.last { $0.t <= key.t }
             let point = lastClick.map { CGPoint(x: $0.x, y: $0.y) } ?? pointer(in: events, at: key.t)
-            guard let point else { continue }
+            guard let point, isOnContent(point) else { continue }
             actions.append(Action(start: key.t, end: end, point: point, isTyping: true))
         }
         return actions.sorted { $0.start < $1.start }

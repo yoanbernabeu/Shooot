@@ -144,7 +144,12 @@ nonisolated struct ZoomPath: Sendable {
         // Starts framed on where the pointer is at the end of the zoom-in, so the move in
         // lands on the action rather than chasing it.
         let settle = segment.start + min(segment.transition, segment.duration / 2)
-        let initial = pointer(settle) ?? pointer(segment.start) ?? CGPoint(x: 0.5, y: 0.5)
+        // A pointer outside the recorded content (another display) isn't followed: the
+        // camera holds instead of pinning itself to the frame edge.
+        func onContent(_ time: Double) -> CGPoint? {
+            pointer(time).flatMap { AutoZoom.isOnContent($0) ? $0 : nil }
+        }
+        let initial = onContent(settle) ?? onContent(segment.start) ?? CGPoint(x: 0.5, y: 0.5)
         var center = Viewport.clamped(center: initial, scale: segment.scale).center
         var velocity = CGPoint.zero
         let omega = followStiffness
@@ -152,7 +157,7 @@ nonisolated struct ZoomPath: Sendable {
         track.reserveCapacity(count)
         for step in 0..<count {
             let time = segment.start + Double(step) * followStep
-            if let point = pointer(time) {
+            if let point = onContent(time) {
                 var target = center
                 let dx = point.x - center.x, dy = point.y - center.y
                 if abs(dx) > zone { target.x = point.x - (dx > 0 ? zone : -zone) }

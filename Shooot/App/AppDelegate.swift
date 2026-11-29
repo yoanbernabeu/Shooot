@@ -73,12 +73,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Preferences.shared.unavailableShortcuts = unavailable
     }
 
-    /// Quitting during a recording: finish and save it first.
+    /// Quitting during a recording: finish and save it first. Open Video studios save their
+    /// edits and drop their exports (windows aren't closed by `terminate`).
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        let waiting = RecordingController.shared.finishBeforeQuit {
-            NSApp.reply(toApplicationShouldTerminate: true)
+        var pending = 0
+        var deferred = false
+        let finished = {
+            pending -= 1
+            if pending == 0, deferred { NSApp.reply(toApplicationShouldTerminate: true) }
         }
-        return waiting ? .terminateLater : .terminateNow
+        if RecordingController.shared.finishBeforeQuit(finished) { pending += 1 }
+        if StudioController.shared.prepareForQuit(finished) { pending += 1 }
+        guard pending > 0 else { return .terminateNow }
+        deferred = true
+        return .terminateLater
     }
 
     /// Relaunching the app while it is already running (double-click in Finder, `open`…)

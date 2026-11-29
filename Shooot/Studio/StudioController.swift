@@ -37,6 +37,8 @@ final class StudioController {
             defer { loading.remove(projectID) }
             do {
                 let document = try await Self.load(projectID: projectID, project: project, bundle: bundle)
+                // Removed from the history while loading: nothing to edit any more.
+                guard CaptureStore.shared.items.contains(where: { $0.id == projectID }) else { return document.close() }
                 let session = StudioSession(document: document)
                 session.onClose = { [weak self] in self?.sessions[projectID] = nil }
                 sessions[projectID] = session
@@ -51,6 +53,21 @@ final class StudioController {
     /// Closes the studio of a project (removed from the history).
     func close(projectID: UUID) {
         sessions[projectID]?.close()
+    }
+
+    /// Quit requested: every studio saves its pending edits now and stops its export and
+    /// transcription; `done` is called once the exports have removed their temporary files
+    /// and the library is written. Returns `false` when there is nothing to wait for.
+    func prepareForQuit(_ done: @escaping () -> Void) -> Bool {
+        guard !sessions.isEmpty else { return false }
+        let exports = sessions.values.compactMap { $0.document.prepareForQuit() }
+        Task {
+            for export in exports { await export.value }
+            // The "edited in the studio" flag must be on disk before the app goes.
+            await CaptureStore.shared.waitForPendingWrites()
+            done()
+        }
+        return true
     }
 
     private var isWatchingLibrary = false
@@ -139,8 +156,13 @@ final class StudioSession: NSObject, NSWindowDelegate {
         window.makeKey()
     }
 
+    /// Closes the window whatever its state: an open sheet (export settings) would make
+    /// `performClose` refuse.
     func close() {
-        window.performClose(nil)
+        document.cancelExport()
+        document.isExportSheetPresented = false
+        if let sheet = window.attachedSheet { window.endSheet(sheet) }
+        window.close()
     }
 
     func windowWillClose(_ notification: Notification) {

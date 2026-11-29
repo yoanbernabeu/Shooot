@@ -14,6 +14,28 @@ nonisolated enum RecordingEventMath {
         )
     }
 
+    /// Position of `point` in a recorded window that may have been resized since the
+    /// recording started (`window` is its current frame, `recordedSize` its size at the
+    /// start, the size of the video). ScreenCaptureKit scales the window to fit the video
+    /// and centres it (letterboxing), so the position is mapped into that fitted rect.
+    static func normalise(_ point: CGPoint, inWindow window: CGRect, recordedSize: CGSize) -> CGPoint {
+        let local = normalise(point, in: window)
+        let fitted = fittedRect(window.size, in: recordedSize)
+        guard recordedSize.width > 0, recordedSize.height > 0, !fitted.isEmpty else { return local }
+        return CGPoint(
+            x: (fitted.minX + local.x * fitted.width) / recordedSize.width,
+            y: (fitted.minY + local.y * fitted.height) / recordedSize.height
+        )
+    }
+
+    /// `size` scaled to fit `container` (aspect ratio kept) and centred in it.
+    static func fittedRect(_ size: CGSize, in container: CGSize) -> CGRect {
+        guard size.width > 0, size.height > 0 else { return .zero }
+        let scale = min(container.width / size.width, container.height / size.height)
+        let fitted = CGSize(width: size.width * scale, height: size.height * scale)
+        return CGRect(x: (container.width - fitted.width) / 2, y: (container.height - fitted.height) / 2, width: fitted.width, height: fitted.height)
+    }
+
     /// A Core Graphics window rect (global, origin at the top-left of the main display)
     /// in Cocoa coordinates (origin at its bottom-left).
     static func cocoaRect(fromQuartz rect: CGRect, mainDisplayHeight: CGFloat) -> CGRect {

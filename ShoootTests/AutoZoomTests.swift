@@ -112,4 +112,31 @@ import Testing
         #expect(result[1].start == 15)
         #expect(AutoZoom.regenerate([manual, oldAuto], automatic: generated, enabled: false) == [manual])
     }
+
+    // MARK: Off-content actions
+
+    @Test func clicksOutsideTheRecordedContentAreIgnored() {
+        // Clicks on another display (far outside) never zoom; a hair outside the edge still counts.
+        let offContent = events(clicks: [(5, 1.6, 0.4), (12, -0.5, 0.5), (20, 0.5, 2)])
+        #expect(AutoZoom.segments(for: offContent, duration: 30, sensitivity: .balanced).isEmpty)
+        let onEdge = events(clicks: [(5, 1.01, 0.5)])
+        #expect(AutoZoom.segments(for: onEdge, duration: 30, sensitivity: .balanced).count == 1)
+    }
+
+    @Test func offContentClickDoesntPlaceTyping() {
+        // Typing after a click on another display is placed at the pointer, if it is on the content.
+        let typingAtPointer = events(clicks: [(4, 1.8, 0.5)], typing: [(5, 7)], cursor: [(4.5, 0.3, 0.3)])
+        let actions = AutoZoom.actions(in: typingAtPointer)
+        #expect(actions.count == 1)
+        #expect(actions.first?.point == CGPoint(x: 0.3, y: 0.3))
+        let pointerAway = events(clicks: [], typing: [(5, 7)], cursor: [(4.5, 1.5, 0.3)])
+        #expect(AutoZoom.actions(in: pointerAway).isEmpty)
+    }
+
+    @Test func contentToleranceBounds() {
+        #expect(AutoZoom.isOnContent(CGPoint(x: 0, y: 1)))
+        #expect(AutoZoom.isOnContent(CGPoint(x: -0.02, y: 1.02)))
+        #expect(!AutoZoom.isOnContent(CGPoint(x: -0.03, y: 0.5)))
+        #expect(!AutoZoom.isOnContent(CGPoint(x: 0.5, y: 1.05)))
+    }
 }

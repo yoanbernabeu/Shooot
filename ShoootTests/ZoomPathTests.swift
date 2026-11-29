@@ -113,4 +113,14 @@ import Testing
         #expect(abs(ZoomPath.ease(0.5) - 0.5) < 1e-9)
         #expect(ZoomPath.ease(-1) == 0 && ZoomPath.ease(2) == 1)
     }
+
+    @Test func followIgnoresThePointerOffTheContent() {
+        // The pointer leaves for another display at t = 1: the camera holds where it was
+        // instead of running to the frame edge.
+        let segment = Segment(start: 0, end: 4, scale: 2, target: .cursor, transition: 0.3)
+        let path = ZoomPath(segments: [segment]) { t in t < 1 ? CGPoint(x: 0.4, y: 0.5) : CGPoint(x: 1.8, y: 0.5) }
+        let before = path.viewport(at: 0.9).center.x
+        let after = path.viewport(at: 3.5).center.x
+        #expect(abs(after - before) < 0.01)
+    }
 }

@@ -98,9 +98,14 @@ final class CameraBubble {
     }
 
     /// Viewfinder closed, recording over: the bubble goes away and the camera stops.
+    /// A camera file still being written here was never finished by `stopRecording()`
+    /// (the recording failed or was given up): it is dropped rather than left growing.
     func hide() {
         isWanted = false
-        isRecording = false
+        if isRecording {
+            isRecording = false
+            camera.cancelRecording()
+        }
         stopCamera()
     }
 
@@ -146,8 +151,15 @@ final class CameraBubble {
         Task { [weak self] in
             do {
                 try await self?.camera.start(deviceID: id)
+                guard let self else { return }
+                // Stopped (or switched) while starting: `stopCamera()`'s stop may have run
+                // before the session started, which would leave the camera on.
+                guard deviceID == id else {
+                    if !isSessionRunning { camera.stop() }
+                    return
+                }
                 // The connection exists once the camera runs: mirroring can be applied.
-                guard let self, deviceID == id, let panel else { return }
+                guard let panel else { return }
                 let preferences = Preferences.shared
                 panel.apply(shape: preferences.cameraShape, side: preferences.cameraSize.side, mirrored: preferences.cameraMirror)
             } catch {

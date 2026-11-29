@@ -137,4 +137,16 @@ import Testing
         #expect(StudioTimecode.rulerStep(pixelsPerSecond: 200) == 0.5)
         #expect(StudioTimecode.rulerStep(pixelsPerSecond: 0.01) == 1200)
     }
+
+    @Test func wholeRecordingClipKeepsItsIdentity() {
+        // An edit without clips gets the same stand-in clip every time the timeline is rebuilt,
+        // so a speed change or a selection made on it still finds it.
+        let first = StudioTimeline(clips: [], sourceDuration: 12)
+        let second = StudioTimeline(clips: [], sourceDuration: 12)
+        #expect(first.clips.map(\.id) == second.clips.map(\.id))
+        var timeline = first
+        timeline.setSpeed(2, clipID: second.clips[0].id)
+        #expect(timeline.clips[0].speed == 2)
+        #expect(timeline.outputDuration == 6)
+    }
 }

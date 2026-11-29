@@ -97,7 +97,7 @@ extension StudioDocument {
                     Task { @MainActor in generator.update(phase) }
                 }
                 let captions = CaptionSegmenter.captions(from: words.filter { $0.end > 0 && $0.start < duration })
-                guard let self else { return }
+                guard let self, !Task.isCancelled else { return }
                 guard !captions.isEmpty else {
                     return HUD.shared.show(symbol: "waveform", title: "No speech found", detail: String(localized: "Nothing was said in this language, or the sound is too quiet."))
                 }
@@ -110,6 +110,8 @@ extension StudioDocument {
             } catch is CancellationError {
                 return
             } catch {
+                // Stopping the analyzer may surface as its own error rather than a cancellation.
+                guard !Task.isCancelled else { return }
                 HUD.shared.show(symbol: "exclamationmark.triangle", title: "Couldn't generate captions", detail: error.localizedDescription)
             }
         })

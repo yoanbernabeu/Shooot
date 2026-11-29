@@ -137,6 +137,8 @@ targets:
         group: ShoootTests/AppSources
       - path: Shooot/Studio/StudioMotionBlur.swift
         group: ShoootTests/AppSources
+      - path: Shooot/Studio/StudioEditWriter.swift
+        group: ShoootTests/AppSources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.shooot.ShoootTests

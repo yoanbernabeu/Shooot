@@ -55,6 +55,8 @@ nonisolated enum CaptionTranscriber {
         } catch is CancellationError {
             throw CancellationError()
         } catch {
+            // A failure caused by stopping it is a cancellation, not a reason to ask anything.
+            try Task.checkCancellation()
             // Speech recognition may need the user's consent: asked once, then tried again.
             guard SFSpeechRecognizer.authorizationStatus() == .notDetermined else { throw error }
             let granted = await withCheckedContinuation { continuation in
@@ -107,6 +109,8 @@ nonisolated enum CaptionTranscriber {
                 if reader.status == .failed { throw reader.error ?? Failure.noAudio }
                 try await analyzer.finalizeAndFinishThroughEndOfInput()
                 let words = try await collector.value
+                // Cancelled while finishing: the words may be partial, and nobody wants them.
+                try Task.checkCancellation()
                 progress(.transcribing(1))
                 return words
             } catch {
@@ -117,7 +121,9 @@ nonisolated enum CaptionTranscriber {
                 throw error
             }
         } onCancel: {
+            // The collector is an unstructured task: it doesn't inherit the cancellation.
             feed.finish()
+            collector.cancel()
         }
     }
 
