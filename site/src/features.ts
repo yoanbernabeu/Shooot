@@ -55,7 +55,7 @@ export const groups: Group[] = [
     ['Styles', 'Save a style, make it the default for new captures, import and export styles'],
     ['Undo and redo', 'Every change, every time'],
   ]},
-  { id: 'redact', title: 'Redact', line: 'Share the bug, not the customer.', img: redactAfter, alt: 'A support ticket with personal info hidden', rows: [
+  { id: 'redact', title: 'Hide info', line: 'Share the bug, not the customer.', img: redactAfter, alt: 'A support ticket with personal info hidden', rows: [
     ['Hide personal info', 'Emails, card numbers, IBANs, phone numbers, addresses, names and tokens, in one click'],
     ['Your own terms', 'Add the words that must never leave, like a client or a project name'],
     ['Automatic', 'Hide personal info as soon as a capture opens in the editor'],

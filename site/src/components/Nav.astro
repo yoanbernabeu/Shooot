@@ -9,8 +9,11 @@ const home = import.meta.env.BASE_URL.replace(/\/?$/, '/');
       <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M2 8V2h6M14 2h6v6M20 14v6h-6M8 20H2v-6" fill="none" stroke="#ffd240" stroke-width="2.4"/><circle cx="11" cy="11" r="2.4" fill="#ecebe6"/></svg>
       Shooot
     </a>
-    <nav aria-label="Sections">
-      <a href={`${home}#redact`}>Redact</a>
+    <button class="nav-toggle" type="button" aria-label="Menu" aria-expanded="false" aria-controls="nav-sections">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 9h14M2 13h14" stroke="currentColor" stroke-width="1.6" fill="none"/></svg>
+    </button>
+    <nav id="nav-sections" aria-label="Sections">
+      <a href={`${home}#redact`}>Hide info</a>
       <a href={`${home}#record`}>Record</a>
       <a href={`${home}#history`}>History</a>
       <a href={`${home}features/`}>Features</a>
@@ -24,3 +27,16 @@ const home = import.meta.env.BASE_URL.replace(/\/?$/, '/');
     <a class="btn-signal" href={`${home}#install`}>Install</a>
   </div>
 </header>
+
+<script>
+  // Mobile menu: the toggle opens the section links as a panel under the bar.
+  const header = document.querySelector<HTMLElement>('.nav')!;
+  const toggle = header.querySelector<HTMLButtonElement>('.nav-toggle')!;
+  const setOpen = (open: boolean) => {
+    header.classList.toggle('nav-open', open);
+    toggle.setAttribute('aria-expanded', String(open));
+  };
+  toggle.addEventListener('click', () => setOpen(!header.classList.contains('nav-open')));
+  header.querySelectorAll('nav a').forEach((a) => a.addEventListener('click', () => setOpen(false)));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setOpen(false); });
+</script>
