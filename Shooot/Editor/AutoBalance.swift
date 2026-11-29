@@ -8,7 +8,7 @@ import SwiftUI
 extension AnnotationDocument {
     enum AutoBalanceOutcome: Equatable {
         case balanced
-        /// The margins are already tight: nothing was changed.
+        /// The margins are already tight and a background is set: nothing was changed.
         case nothingToTrim
         /// Uniform image: there is no content to frame.
         case noContent
@@ -40,11 +40,13 @@ extension AnnotationDocument {
         }
         crop = crop.intersection(region)
         let local = crop.offsetBy(dx: -region.minX, dy: -region.minY)
-        guard ContentBounds.trims(local, in: region.size) else { return .nothingToTrim }
+        let trims = ContentBounds.trims(local, in: region.size)
+        // Already tight but not staged yet: still centered on a background, ready to post.
+        guard trims || background == nil else { return .nothingToTrim }
 
         checkpoint(named: String(localized: "Auto-balance"))
         draftCrop = nil
-        cropRect = crop == bounds ? nil : crop
+        if trims { cropRect = crop == bounds ? nil : crop }
 
         var style: BackgroundStyle
         if let background {
@@ -67,6 +69,8 @@ extension AnnotationDocument {
         setBackground(style, recordUndo: false)
         zoom = 1
         pan = .zero
+        // The Crop tool shows the raw image: switch to Background so the result is visible and adjustable.
+        if tool == .crop { tool = .background }
         return .balanced
     }
 }
