@@ -337,6 +337,22 @@
         }
       }
     },
+    "Allow Shooot in System Settings › Privacy & Security › Microphone." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autorisez Shooot dans Réglages Système › Confidentialité et sécurité › Micro."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permite Shooot en Ajustes del Sistema › Privacidad y seguridad › Micrófono."
+          }
+        }
+      }
+    },
     "Allow Shooot in System Settings › Privacy & Security › Screen Recording, then relaunch the app." : {
       "localizations" : {
         "es" : {
@@ -1553,6 +1569,22 @@
         }
       }
     },
+    "Couldn't add the recording to the history" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible d’ajouter l’enregistrement à l’historique"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se ha podido añadir la grabación al historial"
+          }
+        }
+      }
+    },
     "Couldn't create the GIF" : {
       "localizations" : {
         "fr" : {
@@ -2525,6 +2557,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aísla el sujeto principal (una persona, un producto, un logotipo) y hace transparente el resto, en tu Mac.  ⇧E"
+          }
+        }
+      }
+    },
+    "It's still in %@." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il se trouve toujours dans %@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sigue estando en %@."
           }
         }
       }
@@ -3633,6 +3681,22 @@
         }
       }
     },
+    "Recording without microphone" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrement sans micro"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grabando sin micrófono"
+          }
+        }
+      }
+    },
     "Recording, %@" : {
       "localizations" : {
         "fr" : {
@@ -3773,6 +3837,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Retirer"
+          }
+        }
+      }
+    },
+    "Remove Background" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer l’arrière-plan"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitar el fondo"
           }
         }
       }
@@ -4061,6 +4141,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enregistrer dans le dossier"
+          }
+        }
+      }
+    },
+    "Saved to %@." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistré dans %@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardado en %@."
           }
         }
       }
@@ -5133,6 +5229,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La grabación no contiene vídeo."
+          }
+        }
+      }
+    },
+    "The recording may be incomplete" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’enregistrement est peut-être incomplet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puede que la grabación esté incompleta"
           }
         }
       }

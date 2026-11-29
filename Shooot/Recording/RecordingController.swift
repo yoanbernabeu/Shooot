@@ -372,7 +372,7 @@ final class RecordingController {
         }
         return Notice(
             symbol: "exclamationmark.triangle", title: "The recording may be incomplete",
-            detail: [String(localized: "Saved to \(CaptureOutput.friendlyPath(destination.deletingLastPathComponent())))."), failure]
+            detail: [String(localized: "Saved to \(CaptureOutput.friendlyPath(destination.deletingLastPathComponent()))."), failure]
                 .compactMap { $0 }.joined(separator: " "),
             action: HUD.Action(title: "Show") { NSWorkspace.shared.activateFileViewerSelecting([destination]) },
             priority: 3
