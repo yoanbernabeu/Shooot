@@ -11,6 +11,7 @@ Nothing here is a promise or a date: order reflects priority.
 - **Smart eraser** — brush over any element in the editor to remove it; the area is filled with the surrounding background, so nothing shows it was there.
 - **Remove background** — one click in the editor isolates the main subject (a person, a product, a logo) and makes the rest transparent, on your Mac.
 - **Auto-balance** — one click trims empty margins around the content and centers it on the background, ready to post.
+- **Video and GIF recording** — record an area, a window or the full screen as a video or a GIF, with the same shortcuts and quick-access overlay as captures.
 
 ## Later
 
@@ -21,4 +22,3 @@ Nothing here is a promise or a date: order reflects priority.
 ## Not planned
 
 - **Shooot cloud** — there will never be a Shooot server holding your captures.
-- **Video and GIF recording** — Shooot focuses on still captures.
