@@ -8,6 +8,7 @@ import background from './assets/screens/background.png';
 import redactAfter from './assets/screens/redact-after.png';
 import history from './assets/screens/history.png';
 import modeShortcuts from './assets/screens/mode-shortcuts.png';
+import studio from './assets/screens/studio.png';
 
 export type Row = [name: string, detail: string, keys?: string];
 export interface Group { id: string; title: string; line: string; img: ImageMetadata; alt: string; rows: Row[] }
@@ -23,7 +24,8 @@ export const groups: Group[] = [
     ['Previous area', 'Capture the same frame again, one key', '⇧⌘9'],
     ['All-in-one', 'Area, window, screen, scrolling and text from one shortcut', '⌃⇧⌘2'],
     ['Self-timer', 'Area or screen after 3, 5 or 10 seconds'],
-    ['Video', 'Record an area, a window or the full screen as MP4, 30 or 60 fps, with computer audio and the microphone of your choice', '⌃⇧⌘5'],
+    ['Video', 'Record an area, a window or the full screen as MP4, 30 or 60 fps, with computer audio, the microphone and the camera of your choice', '⌃⇧⌘5'],
+    ['Camera', 'Built-in, iPhone or USB camera in a bubble you place on screen; press C in the viewfinder'],
     ['Show clicks', 'A yellow ring marks every click in the recording'],
     ['GIF', 'Same viewfinder, a looping GIF sized for chats and docs', '⌃⇧⌘G'],
     ['Colour picker', 'Any pixel on screen, copied as HEX, RGB or HSL in sRGB', '⌃⇧⌘C'],
@@ -70,6 +72,18 @@ export const groups: Group[] = [
     ['Corners and shadow', 'Rounded corners and a soft shadow, adjustable'],
     ['Exact sizes', 'X 1600 × 900, LinkedIn 1200 × 627, Instagram 1080 × 1350, or your own'],
     ['Share', 'The macOS share menu, copy, or save as'],
+  ]},
+  { id: 'studio', title: 'Video studio', line: 'From raw take to polished demo.', img: studio, alt: 'The Video studio zoomed on a panel, with the selected zoom on the timeline', rows: [
+    ['Automatic zoom', 'Follows your clicks and typing; every zoom can be moved, resized or retargeted', 'Z'],
+    ['Smooth cursor', 'Redrawn smoother and larger, with click rings and subtle motion blur'],
+    ['Frames', '16:9, 9:16, 1:1 or original; Fill keeps the action in view in vertical frames'],
+    ['Backgrounds', 'The same presets, padding, corners and shadow as the screenshot editor'],
+    ['Camera bubble', 'Recorded on its own track: move it, resize it or hide it for a moment'],
+    ['Keystrokes', 'Shortcuts shown on screen; the text you type is never recorded'],
+    ['Captions', 'Transcribed on your Mac, editable, burned in or saved as an .srt file'],
+    ['Timeline', 'Split, trim and speed up from 1.5× to 4×, with undo for everything', 'S · R'],
+    ['Export', 'MP4 up to 4K and 60 fps, or GIF, saved and copied like your captures', '⌘E'],
+    ['Always editable', 'Reopen any recording from the history and change anything'],
   ]},
   { id: 'history', title: 'History', line: 'Last week’s capture. Still editable.', img: history, alt: 'The History window grouped by day', rows: [
     ['Always editable', 'Annotations stay objects: move last week’s arrow'],
