@@ -5,7 +5,6 @@ Nothing here is a promise or a date: order reflects priority.
 
 ## Next
 
-- **macOS 27 support** — test every capture mode, the editor and the permissions flow on macOS 27, and fix what breaks.
 - **Video studio** — turn a raw recording into a polished demo, on your Mac. Automatic zoom that follows your clicks and typing, a smoothed and enlarged cursor, motion blur on fast moves. Backgrounds, padding, rounded corners and shadow, shared with the screenshot editor. Webcam bubble, keystroke overlay and captions transcribed on device. A timeline to trim, cut, speed up and adjust every zoom by hand. Export presets for social formats (16:9, 9:16, 1:1), MP4 or GIF. The project stays editable in the history, like captures.
 - **Lighter GIFs** — smaller GIF files for the same quality, with a shared palette and only the pixels that change written for each frame.
 
