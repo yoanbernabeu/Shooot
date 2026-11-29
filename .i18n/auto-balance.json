@@ -1,9 +1,0 @@
-{
-  "Auto-balance": { "fr": "Équilibrage auto", "es": "Equilibrado automático" },
-  "Auto-balance (⇧⌘B)": { "fr": "Équilibrage auto (⇧⌘B)", "es": "Equilibrado automático (⇧⌘B)" },
-  "Nothing to trim": { "fr": "Rien à rogner", "es": "Nada que recortar" },
-  "The margins are already balanced.": { "fr": "Les marges sont déjà équilibrées.", "es": "Los márgenes ya están equilibrados." },
-  "No content to frame": { "fr": "Aucun contenu à cadrer", "es": "No hay contenido que encuadrar" },
-  "Undo %@": { "fr": "Annuler %@", "es": "Deshacer %@" },
-  "Redo %@": { "fr": "Rétablir %@", "es": "Rehacer %@" }
-}
