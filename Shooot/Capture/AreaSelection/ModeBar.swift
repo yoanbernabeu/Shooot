@@ -312,6 +312,10 @@ private struct OptionToggle: View {
 
 /// Bar host: only the bar itself receives clicks, not its transparent margin (shadow).
 final class ModeBarHostingView: NSHostingView<ModeBar> {
+    /// The viewfinder never activates Shooot: without this, AppKit swallows the click
+    /// meant for a button of the bar.
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
     override func hitTest(_ point: NSPoint) -> NSView? {
         let local = convert(point, from: superview)
         guard bounds.insetBy(dx: 24, dy: 24).contains(local) else { return nil }

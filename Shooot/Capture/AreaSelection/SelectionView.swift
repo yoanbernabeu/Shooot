@@ -126,7 +126,9 @@ final class SelectionView: NSView {
         modeBar = model
         guard visible else { return }
         let host = ModeBarHostingView(rootView: ModeBar(model: model))
-        host.sizingOptions = []
+        // Reports its SwiftUI size: `fittingSize` alone is zero before the first layout pass,
+        // which left the bar drawn but impossible to click.
+        host.sizingOptions = [.intrinsicContentSize]
         addSubview(host)
         modeBarHost = host
         layoutModeBar()
@@ -139,7 +141,8 @@ final class SelectionView: NSView {
 
     private func layoutModeBar() {
         guard let host = modeBarHost else { return }
-        let size = host.fittingSize
+        host.layoutSubtreeIfNeeded()
+        let size = host.intrinsicContentSize
         // At the bottom, above the help: the top of the screen (tabs, toolbars) stays selectable.
         // Anchored by its bottom edge, so the microphone list opens upward.
         host.frame = CGRect(x: (bounds.midX - size.width / 2).rounded(), y: 52, width: size.width, height: size.height)
@@ -230,6 +233,9 @@ final class SelectionView: NSView {
     override func cursorUpdate(with event: NSEvent) { updateCursor() }
 
     private func updateCursor() {
+        if mouse == nil, let window, isOverModeBar(convert(window.mouseLocationOutsideOfEventStream, from: nil)) {
+            return NSCursor.arrow.set()
+        }
         (mode == .window ? NSCursor.pointingHand : NSCursor.crosshair).set()
     }
 
@@ -239,9 +245,21 @@ final class SelectionView: NSView {
     }
 
     override func mouseMoved(with event: NSEvent) {
-        mouse = convert(event.locationInWindow, from: nil)
+        let point = convert(event.locationInWindow, from: nil)
+        // Over the bar: no loupe or guides on top of its buttons, and the usual arrow.
+        if dragStart == nil, isOverModeBar(point) {
+            if mouse != nil { mouse = nil; refresh() }
+            NSCursor.arrow.set()
+            return
+        }
+        mouse = point
         updateCursor()
         refresh()
+    }
+
+    private func isOverModeBar(_ point: CGPoint) -> Bool {
+        guard let host = modeBarHost, !host.isHidden, host.alphaValue > 0 else { return false }
+        return host.frame.insetBy(dx: 24, dy: 24).contains(point)
     }
 
     override func mouseExited(with event: NSEvent) {
