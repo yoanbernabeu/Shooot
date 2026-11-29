@@ -39,6 +39,10 @@ nonisolated enum SensitiveText {
     private static let nameShape = try! NSRegularExpression(
         pattern: #"^\p{Lu}[\p{L}'’.-]+(?:\s+\p{Lu}[\p{L}'’.-]+){1,3}$"#
     )
+    /// Two or three capitalized words in a row, inside a line: a possible "First Last" name.
+    private static let capitalizedRun = try! NSRegularExpression(
+        pattern: #"\b\p{Lu}[\p{Ll}'’-]+(?:[ ]\p{Lu}[\p{Ll}'’-]+){1,2}\b"#
+    )
     /// Words the name tagger sometimes mistakes for names.
     private static let notNames: Set<String> = ["i", "i'll", "i'm", "i've", "i'd", "je", "moi", "me", "you", "we", "yo", "tu"]
 
@@ -121,6 +125,13 @@ nonisolated enum SensitiveText {
                 ranges.append(NSRange(range, in: text))
             }
             return true
+        }
+        // The tagger's model for the text's language may not be installed on this Mac: confirm
+        // capitalized runs ("Marie Dubois") with the English model, inside a neutral sentence.
+        let nsText = text as NSString
+        for match in capitalizedRun.matches(in: text, range: NSRange(location: 0, length: nsText.length))
+        where !ranges.contains(where: { NSIntersectionRange($0, match.range).length > 0 }) {
+            if taggerSeesName(nsText.substring(with: match.range)) { ranges.append(match.range) }
         }
         return ranges
     }
