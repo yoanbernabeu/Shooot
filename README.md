@@ -71,6 +71,9 @@ open Shooot.xcodeproj
 The project signs with a local certificate named "Shooot Dev". Create a self-signed code signing
 certificate with that name in Keychain Access, or change `CODE_SIGN_IDENTITY` in `project.yml`.
 
+Debug builds are named "Shooot Dev" (`app.shooot.Shooot.dev`) with their own library, so they can run
+next to an installed release without sharing its Screen Recording permission or history.
+
 Run the tests with `xcodebuild -scheme Shooot test`.
 
 ## Contributing

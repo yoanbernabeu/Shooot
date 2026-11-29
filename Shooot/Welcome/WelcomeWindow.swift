@@ -264,10 +264,13 @@ private struct InfoRow<Accessory: View>: View {
 
 enum AppRelauncher {
     static func relaunch() {
+        // Wait for this process to really exit, then open this exact bundle: a fixed delay
+        // could hand `open` to the still-running instance, or to another copy with the same id.
         let path = Bundle.main.bundlePath
+        let pid = String(ProcessInfo.processInfo.processIdentifier)
         let task = Process()
         task.executableURL = URL(fileURLWithPath: "/bin/sh")
-        task.arguments = ["-c", "sleep 0.6; /usr/bin/open \"$0\"", path]
+        task.arguments = ["-c", "while kill -0 \"$1\" 2>/dev/null; do sleep 0.1; done; /usr/bin/open -n \"$0\"", path, pid]
         try? task.run()
         NSApp.terminate(nil)
     }

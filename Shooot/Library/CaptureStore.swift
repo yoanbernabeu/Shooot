@@ -134,6 +134,8 @@ final class CaptureStore {
         let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         var root = support.appendingPathComponent("Shooot/Library", isDirectory: true)
         #if DEBUG
+        // Development builds keep their own library, so they never rewrite the installed app's history.
+        root = support.appendingPathComponent("Shooot Dev/Library", isDirectory: true)
         // Development: `SHOOOT_LIBRARY_ROOT=/path` uses another library (demo content for screenshots).
         if let path = ProcessInfo.processInfo.environment["SHOOOT_LIBRARY_ROOT"] {
             root = URL(fileURLWithPath: path, isDirectory: true)

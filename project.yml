@@ -21,7 +21,7 @@ targets:
     info:
       path: Shooot/Info.plist
       properties:
-        CFBundleDisplayName: Shooot
+        CFBundleDisplayName: $(SHOOOT_DISPLAY_NAME)
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSUIElement: true
@@ -37,6 +37,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.shooot.Shooot
         PRODUCT_NAME: Shooot
+        SHOOOT_DISPLAY_NAME: Shooot
         # Overridden by CI from the release tag (v1.2.3 -> 1.2.3) and the run number.
         MARKETING_VERSION: "0.1.1"
         CURRENT_PROJECT_VERSION: "1"
@@ -55,6 +56,12 @@ targets:
         # Internationalization: English as base, translations in Localizable.xcstrings.
         LOCALIZATION_PREFERS_STRING_CATALOGS: YES
         SWIFT_EMIT_LOC_STRINGS: YES
+      configs:
+        # Debug builds get their own identity, so they never share the Screen Recording
+        # grant, preferences or relaunch target with the installed release.
+        Debug:
+          PRODUCT_BUNDLE_IDENTIFIER: app.shooot.Shooot.dev
+          SHOOOT_DISPLAY_NAME: Shooot Dev
 
   # Unit tests (Swift Testing). Non-hosted bundle: it compiles the pure source files
   # directly, without launching the app (global hotkeys, library, windows).
