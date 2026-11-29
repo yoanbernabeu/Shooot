@@ -61,6 +61,8 @@ targets:
         group: ShoootTests/AppSources
       - path: Shooot/Text/TextRecognizer.swift
         group: ShoootTests/AppSources
+      - path: Shooot/Text/SensitiveText.swift
+        group: ShoootTests/AppSources
       - path: Shooot/Capture/FileNaming.swift
         group: ShoootTests/AppSources
       - path: Shooot/Editor/ImageTransform.swift
