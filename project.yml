@@ -1,0 +1,97 @@
+name: Shooot
+
+options:
+  bundleIdPrefix: app.shooot
+  deploymentTarget:
+    macOS: "26.0"
+  createIntermediateGroups: true
+  developmentLanguage: en
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MACOSX_DEPLOYMENT_TARGET: "26.0"
+
+targets:
+  Shooot:
+    type: application
+    platform: macOS
+    sources:
+      - Shooot
+    info:
+      path: Shooot/Info.plist
+      properties:
+        CFBundleDisplayName: Shooot
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSUIElement: true
+        LSApplicationCategoryType: public.app-category.productivity
+        NSHumanReadableCopyright: "© 2026 Shooot"
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.shooot.Shooot
+        PRODUCT_NAME: Shooot
+        # Overridden by CI from the release tag (v1.2.3 -> 1.2.3) and the run number.
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+        SWIFT_APPROACHABLE_CONCURRENCY: YES
+        ENABLE_HARDENED_RUNTIME: YES
+        # Local self-signed certificate: stable identity across builds,
+        # so the Screen Recording permission is kept.
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "Shooot Dev"
+        COMBINE_HIDPI_IMAGES: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        # No separate Shooot.debug.dylib: with a self-signed certificate,
+        # the hardened runtime would reject it at launch.
+        ENABLE_DEBUG_DYLIB: NO
+        # Internationalization: English as base, translations in Localizable.xcstrings.
+        LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+        SWIFT_EMIT_LOC_STRINGS: YES
+
+  # Unit tests (Swift Testing). Non-hosted bundle: it compiles the pure source files
+  # directly, without launching the app (global hotkeys, library, windows).
+  ShoootTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - ShoootTests
+      - path: Shooot/Capture/Scrolling/Stitcher.swift
+        group: ShoootTests/AppSources
+      - path: Shooot/Text/TextRecognizer.swift
+        group: ShoootTests/AppSources
+      - path: Shooot/Capture/FileNaming.swift
+        group: ShoootTests/AppSources
+      - path: Shooot/Editor/ImageTransform.swift
+        group: ShoootTests/AppSources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.shooot.ShoootTests
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+        SWIFT_APPROACHABLE_CONCURRENCY: YES
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "Shooot Dev"
+
+schemes:
+  Shooot:
+    build:
+      targets:
+        Shooot: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - ShoootTests
+    archive:
+      config: Release
+  ShoootTests:
+    build:
+      targets:
+        ShoootTests: [test]
+    test:
+      config: Debug
+      targets:
+        - ShoootTests

@@ -1,0 +1,23 @@
+# Pull requests are reserved for maintainers (see CONTRIBUTING.md).
+# Pull requests from anyone without write access are closed with a friendly comment.
+name: Close external pull requests
+
+on:
+  pull_request_target:
+    types: [opened, reopened]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  close:
+    if: ${{ !contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association) }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Comment and close
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.html_url }}
+        run: |
+          gh pr comment "$PR" --body "Thanks for your interest in Shooot! Pull requests are reserved for maintainers, so this one is closed automatically. Please open an issue describing the bug or idea instead: https://github.com/${{ github.repository }}/issues/new/choose. See CONTRIBUTING.md for details."
+          gh pr close "$PR"

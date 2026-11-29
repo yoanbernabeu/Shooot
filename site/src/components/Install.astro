@@ -1,0 +1,15 @@
+---
+// Install command with Terminal / Homebrew tabs and a copy button.
+const curl = 'curl -fsSL https://raw.githubusercontent.com/yoanbernabeu/Shooot/main/scripts/install.sh | bash';
+const brew = 'brew install yoanbernabeu/tap/shooot';
+---
+<div class="install" data-install>
+  <div class="tabs" role="tablist" aria-label="Install method">
+    <button class="tab" role="tab" type="button" aria-selected="true" data-cmd={curl}>Terminal</button>
+    <button class="tab" role="tab" type="button" aria-selected="false" data-cmd={brew}>Homebrew</button>
+  </div>
+  <div class="cmd">
+    <code data-cmd-text>{curl}</code>
+    <button class="copy" type="button" data-copy>Copy</button>
+  </div>
+</div>

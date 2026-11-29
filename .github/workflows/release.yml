@@ -1,0 +1,99 @@
+# Builds, signs and ships Shooot when a GitHub release is published.
+#
+# Required repository secrets:
+#   SIGNING_CERTIFICATE_P12       base64 of the "Shooot Dev" certificate exported as .p12 (with its private key)
+#   SIGNING_CERTIFICATE_PASSWORD  password of that .p12
+#   HOMEBREW_TAP_TOKEN            fine-grained token with "Contents: read and write" on yoanbernabeu/homebrew-tap
+name: Release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  TAP_REPOSITORY: yoanbernabeu/homebrew-tap
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read version from the tag
+        id: version
+        run: |
+          TAG="${{ github.event.release.tag_name }}"
+          VERSION="${TAG#v}"
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.]+)?$ ]]; then
+            echo "::error::Release tag must look like v1.2.3 (got $TAG)"; exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Show toolchain
+        run: |
+          sw_vers
+          xcodebuild -version
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Import signing certificate
+        env:
+          P12: ${{ secrets.SIGNING_CERTIFICATE_P12 }}
+          P12_PASSWORD: ${{ secrets.SIGNING_CERTIFICATE_PASSWORD }}
+        run: |
+          KEYCHAIN="$RUNNER_TEMP/signing.keychain-db"
+          KEYCHAIN_PASSWORD="$(uuidgen)"
+          echo "$P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 3600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security import "$RUNNER_TEMP/cert.p12" -k "$KEYCHAIN" -P "$P12_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+          rm "$RUNNER_TEMP/cert.p12"
+          security find-identity -p codesigning "$KEYCHAIN" | grep -q "Shooot Dev" || { echo "::error::Shooot Dev identity not found"; exit 1; }
+
+      - name: Test
+        run: |
+          xcodegen generate
+          xcodebuild -project Shooot.xcodeproj -scheme ShoootTests -derivedDataPath build/test test -quiet
+
+      - name: Build, sign and zip
+        id: build
+        run: scripts/release.sh "${{ steps.version.outputs.version }}" "${{ github.run_number }}"
+
+      - name: Attach the zip to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" "${{ steps.build.outputs.zip }}" --clobber
+
+      - name: Update the Homebrew tap
+        # Pre-releases are not pushed to Homebrew.
+        if: ${{ !github.event.release.prerelease }}
+        env:
+          TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          git clone --depth 1 "https://x-access-token:${TAP_TOKEN}@github.com/${TAP_REPOSITORY}.git" "$RUNNER_TEMP/tap"
+          mkdir -p "$RUNNER_TEMP/tap/Casks"
+          cp packaging/homebrew/shooot.rb "$RUNNER_TEMP/tap/Casks/shooot.rb"
+          cd "$RUNNER_TEMP/tap"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Casks/shooot.rb
+          if git diff --cached --quiet; then echo "Cask already up to date"; exit 0; fi
+          git commit -m "shooot $VERSION"
+          git push
+
+      - name: Clean up the keychain
+        if: always()
+        run: security delete-keychain "$RUNNER_TEMP/signing.keychain-db" 2>/dev/null || true

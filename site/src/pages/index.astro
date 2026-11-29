@@ -1,0 +1,161 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import Install from '../components/Install.astro';
+import editor from '../assets/screens/editor.png';
+import background from '../assets/screens/background.png';
+import redact from '../assets/screens/redact.png';
+import history from '../assets/screens/history.png';
+
+const repo = 'https://github.com/yoanbernabeu/Shooot';
+const shots = '(max-width: 1180px) 100vw, 1180px';
+const capture = [
+  ['Area', '⇧ ⌘ 2'], ['Window', '⇧ ⌘ 6'], ['Scrolling', '⇧ ⌘ 7'], ['Text (OCR)', '⇧ ⌘ 8'],
+  ['Full screen', '⇧ ⌘ 1'], ['Previous area', '⇧ ⌘ 9'], ['All-in-one', '⌃ ⇧ ⌘ 2'], ['History', '⇧ ⌘ 0'],
+];
+---
+<Base
+  title="Shooot · Screenshots for the Mac, on your Mac"
+  description="A native macOS screenshot tool: capture, annotate, redact and share. Free, open source, no cloud."
+>
+  <header class="nav">
+    <div class="wrap">
+      <a class="mark" href="#main" aria-label="Shooot, back to top">
+        <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M2 8V2h6M14 2h6v6M20 14v6h-6M8 20H2v-6" fill="none" stroke="#ffd240" stroke-width="2.4"/><circle cx="11" cy="11" r="2.4" fill="#ecebe6"/></svg>
+        Shooot
+      </a>
+      <nav aria-label="Sections">
+        <a href="#annotate">Annotate</a>
+        <a href="#privacy">Privacy</a>
+        <a href="#history">History</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+      <a class="btn-line" href={repo}>
+        <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.22 1.87.87 2.33.66.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"/></svg>
+        GitHub
+      </a>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div class="wrap">
+        <div class="hero-text">
+          <div>
+            <div class="eyebrow"><span>Free &amp; open source</span></div>
+            <h1>Capture the <em class="focus">exact</em> pixels you meant.</h1>
+          </div>
+          <div>
+            <p class="lede">Capture, annotate, redact, share. A native Mac app. <strong>Nothing leaves your Mac.</strong></p>
+            <Install />
+          </div>
+        </div>
+        <figure class="shot shot-hero">
+          <Image src={editor} alt="The Shooot editor: a revenue dashboard with a numbered red frame, an arrow and a label, on a blue background" widths={[800, 1400, 2400]} sizes={shots} loading="eager" fetchpriority="high" />
+        </figure>
+      </div>
+    </section>
+
+    <section class="feature" id="annotate">
+      <div class="wrap">
+        <header class="feature-head">
+          <div class="label">Annotate</div>
+          <h2>Ready to post in one click.</h2>
+          <p>Arrows, text, counters, highlighter. Backgrounds sampled from your capture, exact sizes for social posts.</p>
+        </header>
+        <figure class="shot">
+          <Image src={background} alt="The Background tool: presets, padding, corner radius and shadow sliders above a framed dashboard" widths={[800, 1400, 2400]} sizes={shots} />
+        </figure>
+      </div>
+    </section>
+
+    <section class="feature" id="privacy">
+      <div class="wrap">
+        <header class="feature-head">
+          <div class="label">Privacy</div>
+          <h2>Share the bug, not the customer.</h2>
+          <p>One click hides emails, card numbers, IBANs, phone numbers and addresses. Recognized on your Mac, never uploaded.</p>
+        </header>
+        <figure class="shot">
+          <Image src={redact} alt="A support ticket after Hide personal info: email, card number, IBAN and address covered with black bars" widths={[800, 1400, 2400]} sizes={shots} />
+        </figure>
+      </div>
+    </section>
+
+    <section class="feature" id="history">
+      <div class="wrap">
+        <header class="feature-head">
+          <div class="label">History</div>
+          <h2>Every capture stays editable.</h2>
+          <p>Reopen last week's screenshot and move that arrow. Search finds captures by the text inside them.</p>
+        </header>
+        <figure class="shot shot-narrow">
+          <Image src={history} alt="The History window: captures grouped by day with their size and capture type" widths={[800, 1400, 2000]} sizes="(max-width: 1000px) 100vw, 1000px" />
+        </figure>
+      </div>
+    </section>
+
+    <section class="feature" id="shortcuts">
+      <div class="wrap">
+        <div class="sheet">
+          <div class="sheet-head"><h3>One shortcut per capture</h3><span class="label">Change them in Settings</span></div>
+          <dl class="keys">
+            {capture.map(([name, combo]) => (
+              <div><dt>{name}</dt><dd>{combo.split(' ').map((k) => <kbd>{k}</kbd>)}</dd></div>
+            ))}
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta">
+      <div class="wrap cta-grid">
+        <div>
+          <div class="label">Install</div>
+          <h2>In your menu bar in ten seconds.</h2>
+        </div>
+        <div>
+          <Install />
+          <div class="specs"><span>macOS 26+</span><span>Apple silicon &amp; Intel</span><span>English · Français · Español</span><span>MIT</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="faq">
+      <div class="wrap faq-wrap">
+        <div class="label">FAQ</div>
+        <div class="faq">
+          <details>
+            <summary>Why does macOS ask for Screen Recording?</summary>
+            <p>macOS requires it for any app that reads the screen. Shooot never records video and makes no network requests.</p>
+          </details>
+          <details>
+            <summary>Why isn't it notarized?</summary>
+            <p>Notarization needs a paid Apple account. The install script and Homebrew remove the quarantine flag for you. With the zip from Releases, run:</p>
+            <pre><code>xattr -dr com.apple.quarantine /Applications/Shooot.app</code></pre>
+          </details>
+          <details>
+            <summary>How do I update or uninstall?</summary>
+            <p>Run the install command again, or <code>brew upgrade shooot</code>. To uninstall, move the app to the Trash, or <code>brew uninstall --zap shooot</code>.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <span>Shooot · MIT License · No cookies, no analytics.</span>
+      <nav aria-label="Footer">
+        <a href={repo}>GitHub</a>
+        <a href={`${repo}/issues/new/choose`}>Report a bug</a>
+        <a href={`${repo}/releases`}>Releases</a>
+        <a href={`${repo}/blob/main/SECURITY.md`}>Security</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script>
+    import '../scripts/main.ts';
+  </script>
+</Base>
