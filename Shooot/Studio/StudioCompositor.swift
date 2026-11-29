@@ -107,13 +107,17 @@ nonisolated final class StudioCompositor: NSObject, AVVideoCompositing, @uncheck
     /// One frame as a Core Image graph (no rendering): shared with tests and thumbnails.
     static func compose(plan: StudioRenderPlan, screen: CIImage?, camera: CIImage?, outputTime: Double, frameDuration: Double) -> CIImage {
         let sourceTime = plan.timeline.sourceTime(forOutput: outputTime)
+        let previousSourceTime = plan.timeline.sourceTime(forOutput: max(0, outputTime - frameDuration))
         let viewport = plan.zoom.viewport(at: sourceTime)
+        let previousViewport = plan.zoom.viewport(at: previousSourceTime)
         let contentRect = plan.contentRect
         let pixelsPerPoint = contentRect.width / max(plan.pointSize.width, 1) * CGFloat(viewport.scale)
         let frame = StudioFrameContext(
             sourceTime: sourceTime,
             outputTime: outputTime,
-            previousViewport: plan.zoom.viewport(at: plan.timeline.sourceTime(forOutput: max(0, outputTime - frameDuration))),
+            previousSourceTime: previousSourceTime,
+            isContinuous: plan.timeline.clipIndex(atSource: previousSourceTime) == plan.timeline.clipIndex(atSource: sourceTime),
+            previousViewport: previousViewport,
             viewport: viewport,
             layout: plan.layout,
             contentRect: contentRect,
@@ -136,8 +140,13 @@ nonisolated final class StudioCompositor: NSObject, AVVideoCompositing, @uncheck
             }
             if let state = cursor.state(at: sourceTime, hideWhenIdle: plan.cursorSettings.hideWhenIdle), state.opacity > 0.001,
                let sprite = state.imageIndex.flatMap({ $0 < plan.cursorSprites.count ? plan.cursorSprites[$0] : nil }) ?? plan.defaultCursor {
-                content = drawCursor(sprite, state: state, size: plan.cursorSettings.size, viewport: viewport, contentRect: contentRect, pixelsPerPoint: pixelsPerPoint)
-                    .composited(over: content)
+                var image = drawCursor(sprite, state: state, size: plan.cursorSettings.size, viewport: viewport, contentRect: contentRect, pixelsPerPoint: pixelsPerPoint)
+                if plan.cursorMotionBlur, frame.isContinuous, let previous = cursor.state(at: previousSourceTime, hideWhenIdle: false) {
+                    let from = canvasPoint(previous.position, viewport: previousViewport, contentRect: contentRect)
+                    let to = canvasPoint(state.position, viewport: viewport, contentRect: contentRect)
+                    image = StudioMotionBlur.cursor(image, from: from, to: to, size: contentRect.size)
+                }
+                content = image.composited(over: content)
             }
         }
         for overlay in plan.overlays where overlay.layer == .content {

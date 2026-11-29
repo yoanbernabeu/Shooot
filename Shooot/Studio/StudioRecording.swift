@@ -13,6 +13,8 @@ final class StudioRecording {
     let folder: URL
     private let target: RecordingTarget
     private let events: RecordingEventRecorder
+    /// Only when "Show keystrokes" is on and Input Monitoring is allowed.
+    private var keystrokes: KeystrokeRecorder?
     private var screen: ScreenRecorder?
     private var camera: (result: CameraRecorder.Result, deviceName: String?)?
     private var cameraMirrored = false
@@ -37,6 +39,7 @@ final class StudioRecording {
     /// `options` are the plain recording's; never throws.
     func start(options: RecordingOptions) async {
         events.start()
+        if Preferences.shared.recordShowKeys { startKeystrokes() }
         let bubble = CameraBubble.shared
         if bubble.startRecording(to: cameraURL, codec: options.codec) {
             cameraMirrored = Preferences.shared.cameraMirror
@@ -58,6 +61,7 @@ final class StudioRecording {
         guard !isStopped else { return }
         isStopped = true
         events.stop()
+        keystrokes?.stop()
         async let camera = CameraBubble.shared.stopRecording()
         await screen?.stop()
         self.camera = await camera
@@ -73,6 +77,7 @@ final class StudioRecording {
             return nil
         }
         var recorded = events.events(origin: origin, pixelSize: pixelSize)
+        recorded.keys = keystrokes?.keys(origin: origin) ?? []
         recorded.audioOffset = plainStart.map { $0 - origin } ?? 0
         if let camera, await Self.videoSize(of: camera.result.url) != nil {
             recorded.camera = RecordingEvents.CameraTrack(
@@ -97,6 +102,7 @@ final class StudioRecording {
     /// first if needed; the folder is gone once moved into a bundle, so this is harmless.
     func discard() {
         events.stop()
+        keystrokes?.stop()
         if !isStopped {
             isStopped = true
             let screen = screen
@@ -110,6 +116,19 @@ final class StudioRecording {
             return
         }
         try? FileManager.default.removeItem(at: folder)
+    }
+
+    /// Listens to the keyboard, or records without keys and says where to allow it.
+    private func startKeystrokes() {
+        let recorder = KeystrokeRecorder()
+        if KeystrokeRecorder.requestAccess(), recorder.start() {
+            keystrokes = recorder
+            return
+        }
+        HUD.shared.show(
+            symbol: "keyboard", title: "Recording without keystrokes",
+            detail: String(localized: "Allow Shooot in System Settings › Privacy & Security › Input Monitoring."), duration: 4
+        )
     }
 
     /// Pixel size of a readable video file with at least one frame, else `nil`.

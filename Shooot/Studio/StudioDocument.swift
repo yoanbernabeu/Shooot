@@ -27,10 +27,13 @@ final class StudioDocument {
         case clip(UUID)
         case zoom(UUID)
         case hidden(UUID)
+        case caption(UUID)
+        /// Index in `RecordingEvents.keys`.
+        case keystroke(Int)
     }
 
     enum InspectorTab: String, CaseIterable, Identifiable {
-        case style, zoom, cursor, camera
+        case style, zoom, cursor, camera, text
         var id: String { rawValue }
     }
 
@@ -65,10 +68,13 @@ final class StudioDocument {
     @ObservationIgnored let player = AVPlayer()
     @ObservationIgnored let undoManager = UndoManager()
     @ObservationIgnored let builder: StudioPlanBuilder
+    /// On-device transcription for the captions (Text tab).
+    let captionGenerator = CaptionGenerator()
     @ObservationIgnored private var composition: StudioComposition?
     @ObservationIgnored private var planBox: StudioPlanBox?
     @ObservationIgnored private var timeObserver: Any?
     @ObservationIgnored private var endObserver: NSObjectProtocol?
+    @ObservationIgnored private var rateObserver: NSObjectProtocol?
     @ObservationIgnored private var gestureStart: StudioEdit?
     /// Source time to keep under the playhead once a deferred rebuild happens.
     @ObservationIgnored private var pendingRebuildSource: Double?
@@ -220,6 +226,8 @@ final class StudioDocument {
         case let .clip(id) where !edit.clips.contains(where: { $0.id == id }): selection = .none
         case let .zoom(id) where !edit.zoom.segments.contains(where: { $0.id == id }): selection = .none
         case let .hidden(id) where !edit.camera.hidden.contains(where: { $0.id == id }): selection = .none
+        case let .caption(id) where !edit.captions.segments.contains(where: { $0.id == id }): selection = .none
+        case let .keystroke(index) where edit.keystrokes.hidden.contains(index): selection = .none
         default: break
         }
     }
@@ -258,6 +266,13 @@ final class StudioDocument {
             MainActor.assumeIsolated {
                 guard let self, let current = self.player.currentItem, item == ObjectIdentifier(current) else { return }
                 self.clock.isPlaying = false
+            }
+        }
+        // Reverse play stopping at the start, or any other stop the player decides itself.
+        rateObserver = NotificationCenter.default.addObserver(forName: AVPlayer.rateDidChangeNotification, object: player, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.clock.isPlaying = self.player.rate != 0
             }
         }
         rebuildComposition(keepingSource: 0)
@@ -360,6 +375,26 @@ final class StudioDocument {
         seek(output: timeline.nearestOutputTime(forSource: time))
     }
 
+    /// J / L: plays backwards or forwards, faster on each press (1×, 2×, 4×); the other
+    /// direction starts again at 1×. Without reverse playback, J steps back a second.
+    func shuttle(forward: Bool) {
+        guard let item = player.currentItem else { return }
+        let rate = player.rate
+        let speeds: [Float] = [1, 2, 4]
+        if forward {
+            var next = rate > 0 ? speeds.first { $0 > rate + 0.01 } ?? 4 : 1
+            if next > 1, !item.canPlayFastForward { next = 1 }
+            if rate <= 0, clock.outputTime >= timeline.outputDuration - 0.05 { seek(output: 0) }
+            player.rate = next
+        } else {
+            guard item.canPlayReverse else { return skip(seconds: -1) }
+            var next = rate < 0 ? speeds.first { $0 > -rate + 0.01 } ?? 4 : 1
+            if next > 1, !item.canPlayFastReverse { next = 1 }
+            player.rate = -next
+        }
+        clock.isPlaying = true
+    }
+
     func step(frames: Int) {
         pause()
         player.currentItem?.step(byCount: frames)
@@ -433,8 +468,11 @@ final class StudioDocument {
         player.pause()
         if let timeObserver { player.removeTimeObserver(timeObserver) }
         if let endObserver { NotificationCenter.default.removeObserver(endObserver) }
+        if let rateObserver { NotificationCenter.default.removeObserver(rateObserver) }
         timeObserver = nil
         endObserver = nil
+        rateObserver = nil
+        captionGenerator.cancel()
         if hasUnsavedChanges, FileManager.default.fileExists(atPath: bundle.folder.path), let data = try? edit.encoded() {
             try? data.write(to: bundle.edit, options: .atomic)
             hasUnsavedChanges = false
@@ -462,6 +500,8 @@ final class StudioDocument {
         var settings = exportSettings
         let available = StudioExportSettings.available(native: nativeShortSide, format: settings.format)
         if !available.contains(settings.resolution) { settings.resolution = available.last ?? .p720 }
+        // A GIF can't carry subtitles: they are burned in instead.
+        if settings.format == .gif, settings.captions == .srt { settings.captions = .burnedIn }
         return settings
     }
 
@@ -469,6 +509,8 @@ final class StudioDocument {
 
     /// Renders the edited video with `settings` to `url`. Progress lands in `progress`.
     func render(_ settings: StudioExportSettings, to url: URL, progress: @escaping @MainActor (Double) -> Void) async throws {
+        var edit = edit
+        if settings.captions != .burnedIn { edit.captions.visible = false }
         let plan = builder.plan(for: edit, shortSide: settings.shortSide)
         let gif = settings.format == .gif
         let composition = try StudioComposition.build(
@@ -505,6 +547,7 @@ final class StudioDocument {
         let settings = effectiveExportSettings
         let format: RecordingFormat = settings.format == .gif ? .gif : .mp4
         let destination = StudioDelivery.destination(name: name, format: format)
+        let subtitles = subtitlesToWrite(settings)
         exportProgress = 0
         exportTask = Task { [weak self] in
             guard let self else { return }
@@ -516,6 +559,9 @@ final class StudioDocument {
                 try await render(settings, to: destination) { [weak self] value in
                     if self?.exportProgress != nil { self?.exportProgress = value }
                 }
+                if let subtitles {
+                    _ = try Self.writeSubtitles(subtitles.captions, timeline: subtitles.timeline, nextTo: destination)
+                }
                 isExportSheetPresented = false
                 StudioDelivery.deliver(destination)
             } catch is CancellationError {
@@ -525,6 +571,12 @@ final class StudioDocument {
                 HUD.shared.show(symbol: "exclamationmark.triangle", title: "Couldn't export the video", detail: error.localizedDescription)
             }
         }
+    }
+
+    /// Captions and timeline to write as an .srt file, taken when the export starts.
+    private func subtitlesToWrite(_ settings: StudioExportSettings) -> (captions: [StudioEdit.Caption], timeline: StudioTimeline)? {
+        guard settings.format == .mp4, settings.captions == .srt, !edit.captions.segments.isEmpty else { return nil }
+        return (edit.captions.segments, timeline)
     }
 
     func cancelExport() {
@@ -542,6 +594,7 @@ final class StudioDocument {
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let url = directory.appendingPathComponent(name + " " + String(localized: "edited", comment: "Suffix of a video exported from the Video studio"))
             .appendingPathExtension(settings.format == .gif ? "gif" : "mp4")
+        let subtitles = subtitlesToWrite(settings)
         copyProgress = 0
         exportTask = Task { [weak self] in
             guard let self else { return }
@@ -553,7 +606,8 @@ final class StudioDocument {
                 try await render(settings, to: url) { [weak self] value in
                     if self?.copyProgress != nil { self?.copyProgress = value }
                 }
-                RecordingFiles.copy(url)
+                let srt = try subtitles.flatMap { try Self.writeSubtitles($0.captions, timeline: $0.timeline, nextTo: url) }
+                RecordingFiles.copy([url] + (srt.map { [$0] } ?? []))
                 HUD.shared.show(symbol: "doc.on.doc", title: "Copied to clipboard")
             } catch is CancellationError {
                 try? FileManager.default.removeItem(at: url)

@@ -31,6 +31,8 @@ targets:
         NSCameraUsageDescription: "Shooot shows your camera in a bubble during a screen recording, only when you turn the camera on."
         # Lists an iPhone used as a webcam (Continuity Camera) among the cameras.
         NSCameraUseContinuityCameraDeviceType: true
+        # Captions in the Video studio: on-device transcription (SpeechAnalyzer), only when asked.
+        NSSpeechRecognitionUsageDescription: "Shooot transcribes a recording's sound on your Mac to make captions, only when you ask for them in the Video studio."
     entitlements:
       path: Shooot/Shooot.entitlements
       properties:
@@ -124,6 +126,16 @@ targets:
       - path: Shooot/Studio/StudioComposition.swift
         group: ShoootTests/AppSources
       - path: Shooot/Studio/StudioExporter.swift
+        group: ShoootTests/AppSources
+      - path: Shooot/Studio/StudioEdit+Text.swift
+        group: ShoootTests/AppSources
+      - path: Shooot/Studio/Keystrokes.swift
+        group: ShoootTests/AppSources
+      - path: Shooot/Studio/Captions.swift
+        group: ShoootTests/AppSources
+      - path: Shooot/Studio/StudioOverlays.swift
+        group: ShoootTests/AppSources
+      - path: Shooot/Studio/StudioMotionBlur.swift
         group: ShoootTests/AppSources
     settings:
       base:

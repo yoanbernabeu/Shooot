@@ -6,6 +6,7 @@ struct RecordingSettings: View {
     @Bindable private var preferences = Preferences.shared
     @State private var microphoneDenied = AVCaptureDevice.authorizationStatus(for: .audio) == .denied
     @State private var microphones: [AudioInputs.Device] = []
+    @State private var keystrokesDenied = false
     @AppStorage(StudioController.openAfterRecordingKey) private var openStudioAfterRecording = false
 
     var body: some View {
@@ -38,6 +39,21 @@ struct RecordingSettings: View {
                     Text("Keeps a second, clean copy of each video, with the pointer and the camera on their own tracks, so you can edit it in the studio. Uses more disk space.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Toggle("Show keystrokes", isOn: showKeys)
+                    Text("Records the shortcuts and special keys you press, never what you type, so the studio can show them. Needs Input Monitoring.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                .disabled(!preferences.recordStudioData)
+                if keystrokesDenied, preferences.recordShowKeys, preferences.recordStudioData {
+                    LabeledContent {
+                        Button("Open System Settings…", action: KeystrokeRecorder.openSettings)
+                    } label: {
+                        Label("Shooot isn't allowed to monitor the keyboard.", systemImage: "exclamationmark.triangle.fill")
+                            .foregroundStyle(.orange)
+                    }
                 }
             }
 
@@ -100,6 +116,17 @@ struct RecordingSettings: View {
         let status = AVCaptureDevice.authorizationStatus(for: .audio)
         microphoneDenied = status == .denied || status == .restricted
         microphones = AudioInputs.devices()
+        keystrokesDenied = !KeystrokeRecorder.isAllowed
+    }
+
+    /// Input Monitoring is requested when the option is turned on.
+    private var showKeys: Binding<Bool> {
+        Binding {
+            preferences.recordShowKeys
+        } set: { enabled in
+            preferences.recordShowKeys = enabled
+            if enabled { keystrokesDenied = !KeystrokeRecorder.requestAccess() }
+        }
     }
 
     /// A chosen microphone that is unplugged shows as the system default (and is used as such).

@@ -1,9 +1,6 @@
 import SwiftUI
 
-/// Right-hand inspector: Style, Zoom, Cursor and Camera tabs.
-///
-/// Phase 3 adds a "Text" tab (keystrokes, captions): add a case to
-/// `StudioDocument.InspectorTab` and its content in `content` — the tab bar adapts.
+/// Right-hand inspector: Style, Zoom, Cursor, Camera and Text tabs.
 struct StudioInspector: View {
     let document: StudioDocument
 
@@ -49,6 +46,7 @@ struct StudioInspector: View {
         case .zoom: ZoomTab(document: document)
         case .cursor: CursorTab(document: document)
         case .camera: CameraTab(document: document)
+        case .text: StudioTextTab(document: document)
         }
     }
 }
@@ -60,6 +58,7 @@ extension StudioDocument.InspectorTab {
         case .zoom: "Zoom"
         case .cursor: "Cursor"
         case .camera: "Camera"
+        case .text: "Text"
         }
     }
 
@@ -69,13 +68,14 @@ extension StudioDocument.InspectorTab {
         case .zoom: "plus.magnifyingglass"
         case .cursor: "cursorarrow"
         case .camera: "circle.inset.filled"
+        case .text: "captions.bubble"
         }
     }
 }
 
 /// Bindings that turn slider drags into one undo step.
 @MainActor
-private struct EditBinding {
+struct EditBinding {
     let document: StudioDocument
 
     func value(_ keyPath: WritableKeyPath<StudioEdit, Double>) -> Binding<Double> {
@@ -428,6 +428,7 @@ private struct CursorTab: View {
             }
             Toggle(isOn: bind.toggle(\.cursor.visible, String(localized: "Show Cursor"))) { StudioSectionTitle(title: "Show cursor") }
                 .toggleStyle(StudioSwitchStyle())
+                .disabled(!document.hasCursor)
             Group {
                 StudioSliderRow(label: "Size", readout: String(format: "%.1f×", document.edit.cursor.size),
                                 value: bind.value(\.cursor.size), range: StudioEdit.CursorSettings.sizeRange,
@@ -457,8 +458,17 @@ private struct CursorTab: View {
             }
             .disabled(!document.edit.cursor.visible)
             .opacity(document.edit.cursor.visible ? 1 : 0.4)
+            .disabled(!document.hasCursor)
+            StudioDivider()
+            // Also blurs zoom transitions: offered even without pointer data.
+            Toggle(isOn: bind.toggle(\.motionBlur, String(localized: "Change Motion Blur"))) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Motion blur").font(.system(size: 12))
+                    Text("Softens fast zooms, pans and pointer moves.").font(.system(size: 11)).foregroundStyle(.white.opacity(0.5))
+                }
+            }
+            .toggleStyle(StudioSwitchStyle())
         }
-        .disabled(!document.hasCursor)
     }
 }
 

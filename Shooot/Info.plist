@@ -32,5 +32,7 @@
 	<string>© 2026 Shooot</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Shooot records your microphone with a screen recording, only when you turn it on in Settings.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Shooot transcribes a recording's sound on your Mac to make captions, only when you ask for them in the Video studio.</string>
 </dict>
 </plist>

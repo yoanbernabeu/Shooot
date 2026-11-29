@@ -19,6 +19,8 @@ final class StudioPlanBuilder {
     private let sprites: [StudioCursorSprite?]
     private let defaultCursor: StudioCursorSprite?
     private var cursorPaths: [StudioEdit.Smoothing: CursorPath] = [:]
+    /// Rendered keycaps and captions, shared by every plan (preview and export).
+    private let textImages = StudioTextImages()
     /// Most recent backdrops first (preview and export sizes alternate).
     private var backdrops: [(key: BackdropKey, image: CIImage)] = []
 
@@ -55,7 +57,7 @@ final class StudioPlanBuilder {
     /// Plan for `edit` at `shortSide` pixels.
     func plan(for edit: StudioEdit, shortSide: Int) -> StudioRenderPlan {
         let layout = StudioLayout(aspect: edit.frame, style: edit.style, source: events.pixelSize, shortSide: shortSide)
-        return StudioRenderPlan(
+        let plan = StudioRenderPlan(
             layout: layout,
             edit: edit,
             events: events,
@@ -66,6 +68,37 @@ final class StudioPlanBuilder {
             defaultCursor: defaultCursor,
             hasCamera: hasCamera
         )
+        if edit.motionBlur {
+            plan.effects = [StudioMotionBlur()]
+            plan.cursorMotionBlur = true
+        }
+        plan.overlays = overlays(for: edit, plan: plan)
+        return plan
+    }
+
+    /// Keystroke pill and captions, as the edit asks for them.
+    private func overlays(for edit: StudioEdit, plan: StudioRenderPlan) -> [any StudioOverlay] {
+        let canvas = plan.layout.canvas
+        let avoid = plan.camera?.rect
+        var overlays: [any StudioOverlay] = []
+        let items = edit.keystrokes.visible
+            ? KeystrokeDisplay.items(events.keys, hidden: Set(edit.keystrokes.hidden), showTyping: edit.keystrokes.showTyping)
+            : []
+        let keyFont = StudioOverlayMetrics.keystrokeFontSize(edit.keystrokes.size, canvas: canvas)
+        if !items.isEmpty {
+            overlays.append(KeystrokeOverlay(items: items, position: edit.keystrokes.position, fontSize: keyFont, avoid: avoid, images: textImages))
+        }
+        if edit.captions.visible, !edit.captions.segments.isEmpty {
+            // Captions sit above the keystroke pill when both share an edge, so neither jumps.
+            let sharesEdge = !items.isEmpty && edit.keystrokes.position == edit.captions.position
+            let offset = sharesEdge ? StudioOverlayMetrics.pillHeight(fontSize: keyFont) + StudioOverlayPlacement.margin(plan.contentRect) / 2 : 0
+            overlays.append(CaptionOverlay(
+                captions: edit.captions.segments, position: edit.captions.position,
+                fontSize: StudioOverlayMetrics.captionFontSize(edit.captions.size, canvas: canvas),
+                offset: offset, avoid: avoid, images: textImages
+            ))
+        }
+        return overlays
     }
 
     func cursorPath(_ smoothing: StudioEdit.Smoothing) -> CursorPath {

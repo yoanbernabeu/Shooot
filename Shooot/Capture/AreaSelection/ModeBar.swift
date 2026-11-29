@@ -84,6 +84,15 @@ final class ModeBarModel {
         Preferences.shared.recordShowClicks.toggle()
     }
 
+    /// Input Monitoring is asked for when keystrokes are turned on; without it the video
+    /// is recorded without keys (the HUD says so when the recording starts).
+    func toggleKeystrokes() {
+        guard format == .mp4 else { return }
+        let preferences = Preferences.shared
+        preferences.recordShowKeys.toggle()
+        if preferences.recordShowKeys { KeystrokeRecorder.requestAccess() }
+    }
+
     func toggleMicrophoneList() {
         if !showsMicrophones { microphones = AudioInputs.devices() }
         showsMicrophones.toggle()
@@ -270,6 +279,16 @@ struct ModeBar: View {
                 help: Text("Show clicks: draws a ring where you click, in the video."),
                 action: model.toggleClicks
             )
+            // Keystrokes live in the studio data: offered only when it is recorded.
+            if format == .mp4, preferences.recordStudioData {
+                OptionToggle(
+                    symbol: "keyboard", key: nil, isOn: preferences.recordShowKeys,
+                    help: preferences.recordShowKeys
+                        ? Text("Show keystrokes: on. Shortcuts and special keys are recorded for the Video studio, never what you type.")
+                        : Text("Show keystrokes: off"),
+                    action: model.toggleKeystrokes
+                )
+            }
         }
     }
 

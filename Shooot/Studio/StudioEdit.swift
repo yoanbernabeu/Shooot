@@ -4,12 +4,12 @@ import Foundation
 /// Everything the Video studio lets the user change, stored in `studio/edit.json`.
 ///
 /// All times are **source time** (seconds in `studio/screen.mp4`), so cutting or speeding up
-/// a clip never moves a zoom, a camera range or (later) a caption. `StudioTimeline` maps
+/// a clip never moves a zoom, a camera range or a caption. `StudioTimeline` maps
 /// source time to output time.
 ///
 /// Decoding is tolerant: every field falls back to its default when it is missing or
-/// unreadable, so a newer or older `edit.json` still opens (later phases add fields such as
-/// keystrokes or captions without bumping anything here).
+/// unreadable, so a newer or older `edit.json` still opens (fields such as keystrokes or
+/// captions were added without bumping anything here).
 nonisolated struct StudioEdit: Codable, Equatable, Sendable {
     static let currentVersion = 1
 
@@ -22,6 +22,10 @@ nonisolated struct StudioEdit: Codable, Equatable, Sendable {
     var zoom = ZoomSettings()
     var cursor = CursorSettings()
     var camera = CameraSettings()
+    var keystrokes = KeystrokeSettings()
+    var captions = CaptionSettings()
+    /// Blurs fast zooms, pans and pointer moves a little, like a real camera would.
+    var motionBlur = true
 
     init() {}
 
@@ -39,6 +43,9 @@ nonisolated struct StudioEdit: Codable, Equatable, Sendable {
         zoom = c.tolerant(ZoomSettings.self, .zoom) ?? ZoomSettings()
         cursor = c.tolerant(CursorSettings.self, .cursor) ?? CursorSettings()
         camera = c.tolerant(CameraSettings.self, .camera) ?? CameraSettings()
+        keystrokes = c.tolerant(KeystrokeSettings.self, .keystrokes) ?? KeystrokeSettings()
+        captions = c.tolerant(CaptionSettings.self, .captions) ?? CaptionSettings()
+        motionBlur = c.tolerant(Bool.self, .motionBlur) ?? true
     }
 
     // MARK: - Frame

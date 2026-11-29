@@ -1,11 +1,14 @@
 import SwiftUI
 
 /// Bottom timeline, in source time: ruler, Clip track (thumbnails, cuts, speeds, trims),
-/// Zoom track and Camera track, with the playhead. Edits go through the document so they
-/// are undoable.
+/// Zoom, Camera, Captions and Keys tracks, with the playhead. Edits go through the document
+/// so they are undoable.
 struct StudioTimelineView: View {
     @Bindable var document: StudioDocument
     @State private var pinchBase: CGFloat?
+    @State private var scrollPosition = ScrollPosition(edge: .leading)
+    /// Visible part of the tracks (x offset and width), to follow the playhead.
+    @State private var visible: ClosedRange<CGFloat> = 0...0
 
     static let inset: CGFloat = 8
 
@@ -21,6 +24,15 @@ struct StudioTimelineView: View {
                     ScrollView(.horizontal) {
                         TimelineTracks(document: document, width: width)
                             .frame(width: width, height: proxy.size.height)
+                    }
+                    .scrollPosition($scrollPosition)
+                    .onScrollGeometryChange(for: ClosedRange<CGFloat>.self) { geometry in
+                        geometry.contentOffset.x...(geometry.contentOffset.x + geometry.containerSize.width)
+                    } action: { _, range in
+                        visible = range
+                    }
+                    .background {
+                        PlayheadFollower(document: document, clock: document.clock, width: width, visible: visible, position: $scrollPosition)
                     }
                     .scrollIndicators(document.timelineZoom > 1 ? .automatic : .never)
                     .gesture(
@@ -58,6 +70,8 @@ struct StudioTimelineView: View {
             TrackLabel(title: "Clip", height: TrackMetrics.clipHeight)
             TrackLabel(title: "Zoom", height: TrackMetrics.zoomHeight)
             if document.hasCamera { TrackLabel(title: "Camera", height: TrackMetrics.cameraHeight) }
+            TrackLabel(title: "Captions", height: TrackMetrics.textHeight)
+            if document.hasKeystrokes { TrackLabel(title: "Keys", height: TrackMetrics.textHeight) }
             Spacer(minLength: 0)
         }
         .padding(.top, TrackMetrics.rulerHeight)
@@ -70,8 +84,36 @@ enum TrackMetrics {
     static let clipHeight: CGFloat = 50
     static let zoomHeight: CGFloat = 34
     static let cameraHeight: CGFloat = 30
+    static let textHeight: CGFloat = 30
     static var zoomTop: CGFloat { rulerHeight + clipHeight }
     static var cameraTop: CGFloat { zoomTop + zoomHeight }
+    static func captionsTop(hasCamera: Bool) -> CGFloat { cameraTop + (hasCamera ? cameraHeight : 0) }
+    static func keysTop(hasCamera: Bool) -> CGFloat { captionsTop(hasCamera: hasCamera) + textHeight }
+}
+
+/// Scrolls the zoomed-in timeline during playback so the playhead stays in view (a page
+/// at a time, like an editing app). Reads the clock on its own so only it updates 60 times
+/// a second.
+private struct PlayheadFollower: View {
+    let document: StudioDocument
+    let clock: StudioClock
+    let width: CGFloat
+    let visible: ClosedRange<CGFloat>
+    @Binding var position: ScrollPosition
+
+    var body: some View {
+        Color.clear
+            .onChange(of: clock.outputTime) { _, time in
+                guard clock.isPlaying, document.timelineZoom > 1, visible.upperBound > visible.lowerBound else { return }
+                let duration = max(document.sources.duration, 0.01)
+                let x = StudioTimelineView.inset + CGFloat(document.timeline.sourceTime(forOutput: time) / duration) * (width - StudioTimelineView.inset * 2)
+                let span = visible.upperBound - visible.lowerBound
+                guard x < visible.lowerBound + 8 || x > visible.upperBound - 8 else { return }
+                // Forwards: the playhead goes back near the left edge; backwards: near the right.
+                let target = x > visible.upperBound - 8 ? x - span * 0.1 : x - span * 0.9
+                position.scrollTo(x: min(max(0, target), max(0, width - span)))
+            }
+    }
 }
 
 private struct TrackLabel: View {
@@ -139,6 +181,14 @@ private struct TimelineTracks: View {
                     .frame(width: width, height: TrackMetrics.cameraHeight)
                     .offset(y: TrackMetrics.cameraTop)
             }
+            CaptionsTrack(document: document, width: width, x: x, time: time)
+                .frame(width: width, height: TrackMetrics.textHeight)
+                .offset(y: TrackMetrics.captionsTop(hasCamera: document.hasCamera))
+            if document.hasKeystrokes {
+                KeysTrack(document: document, width: width, x: x, time: time)
+                    .frame(width: width, height: TrackMetrics.textHeight)
+                    .offset(y: TrackMetrics.keysTop(hasCamera: document.hasCamera))
+            }
             Playhead(document: document, clock: document.clock, x: x)
                 .allowsHitTesting(false)
         }
@@ -197,6 +247,7 @@ private struct ClipTrack: View {
     let time: (CGFloat) -> Double
 
     @State private var dragging = false
+    @State private var scrubbing = false
 
     private let top: CGFloat = 6
     private let height: CGFloat = 38
@@ -285,10 +336,17 @@ private struct ClipTrack: View {
                 .frame(width: max(right - left, 1), height: height)
                 .contentShape(Rectangle())
                 .gesture(
-                    SpatialTapGesture(coordinateSpace: .named(TimelineSpace.name)).onEnded { tap in
-                        document.selection = .clip(clip.id)
-                        document.seek(source: time(tap.location.x))
-                    }
+                    // Click selects the clip; dragging along it scrubs.
+                    DragGesture(minimumDistance: 0, coordinateSpace: .named(TimelineSpace.name))
+                        .onChanged { drag in
+                            if !scrubbing {
+                                scrubbing = true
+                                document.pause()
+                                document.selection = .clip(clip.id)
+                            }
+                            document.seek(source: time(drag.location.x))
+                        }
+                        .onEnded { _ in scrubbing = false }
                 )
             edge(clip, leading: true).offset(x: 0)
             edge(clip, leading: false).offset(x: max(right - left - handle, 0))

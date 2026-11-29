@@ -4,8 +4,8 @@ import CoreImage.CIFilterBuiltins
 import Foundation
 import Synchronization
 
-/// Something drawn on top of a studio frame (keystrokes, captions…). Later phases add
-/// overlays to `StudioRenderPlan.overlays`; the compositor draws them in order.
+/// Something drawn on top of a studio frame (keystrokes, captions), listed in
+/// `StudioRenderPlan.overlays`; the compositor draws them in order.
 nonisolated protocol StudioOverlay: Sendable {
     /// `.content`: inside the recording area, under the camera (moves with nothing, clipped
     /// to the rounded frame). `.canvas`: above everything, anywhere in the frame.
@@ -27,6 +27,11 @@ nonisolated protocol StudioContentEffect: Sendable {
 nonisolated struct StudioFrameContext: Sendable {
     var sourceTime: Double
     var outputTime: Double
+    /// Source time about one output frame earlier.
+    var previousSourceTime: Double
+    /// False when a cut lies between the previous frame and this one: motion measured
+    /// across it is a jump, not movement.
+    var isContinuous: Bool
     /// Viewport about one output frame earlier (for motion-based effects).
     var previousViewport: Viewport
     var viewport: Viewport
@@ -71,6 +76,8 @@ nonisolated final class StudioRenderPlan: @unchecked Sendable {
     /// plan, before it is handed to a `StudioPlanBox` (the compositor reads it concurrently).
     var overlays: [any StudioOverlay] = []
     var effects: [any StudioContentEffect] = []
+    /// Blurs the cursor along fast moves.
+    var cursorMotionBlur = false
 
     /// Background, padding and the recording's shadow, at canvas size.
     let backdrop: CIImage

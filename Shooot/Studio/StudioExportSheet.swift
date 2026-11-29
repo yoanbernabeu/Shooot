@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Export sheet (approved mockup): frame, format, resolution, frame rate, size estimate,
-/// progress with cancel.
+/// Export sheet (approved mockup): frame, format, resolution, frame rate, captions, size
+/// estimate, progress with cancel.
 struct StudioExportSheet: View {
     @Bindable var document: StudioDocument
 
@@ -58,7 +58,14 @@ struct StudioExportSheet: View {
                                             selection: $document.exportSettings.fps, fill: true, readout: true)
                         }
                     }
-                    Color.clear.frame(height: 1)
+                    if document.edit.captions.segments.isEmpty {
+                        Color.clear.frame(height: 1)
+                    } else {
+                        VStack(alignment: .leading, spacing: 8) {
+                            caption("Captions")
+                            StudioSegmented(options: captionOptions, selection: captions, fill: true)
+                        }
+                    }
                 }
             }
             .disabled(document.exportProgress != nil)
@@ -104,6 +111,18 @@ struct StudioExportSheet: View {
         Text(title).font(.system(size: 11)).foregroundStyle(.white.opacity(0.55))
     }
 
+    /// A GIF has no subtitle track: burned in or nothing.
+    private var captionOptions: [(value: StudioExportSettings.CaptionMode, label: Text)] {
+        var options: [(value: StudioExportSettings.CaptionMode, label: Text)] = [(.burnedIn, Text("Burned in"))]
+        if settings.format == .mp4 { options.append((.srt, Text(verbatim: ".srt file"))) }
+        options.append((.off, Text("Off")))
+        return options
+    }
+
+    private var captions: Binding<StudioExportSettings.CaptionMode> {
+        Binding(get: { settings.captions }, set: { document.exportSettings.captions = $0 })
+    }
+
     private var resolution: Binding<StudioExportSettings.Resolution> {
         Binding(get: { settings.resolution }, set: { document.exportSettings.resolution = $0 })
     }
@@ -112,11 +131,15 @@ struct StudioExportSheet: View {
         settings.format == .gif ? "\(resolution.gifShortSide)p" : resolution.title
     }
 
-    /// "0:38.04 · 5 zooms".
+    /// "0:38.04 · 5 zooms · captions on".
     private var summary: String {
-        let duration = StudioTimecode.precise(document.timeline.outputDuration)
+        var parts = [StudioTimecode.precise(document.timeline.outputDuration)]
         let zooms = document.edit.zoom.segments.count
-        return zooms == 0 ? duration : duration + " · " + String(localized: "\(zooms) zooms")
+        if zooms > 0 { parts.append(String(localized: "\(zooms) zooms")) }
+        if !document.edit.captions.segments.isEmpty, settings.captions != .off {
+            parts.append(String(localized: "captions on"))
+        }
+        return parts.joined(separator: " · ")
     }
 
     private var estimate: String {

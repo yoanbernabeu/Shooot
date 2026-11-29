@@ -2,7 +2,8 @@ import AppKit
 import CoreMedia
 
 /// Records, during a video, what the Video studio needs to redraw the pointer and place
-/// zooms: pointer positions, clicks and cursor shapes. Keystrokes are not recorded.
+/// zooms: pointer positions, clicks and cursor shapes. Keystrokes, when asked for, are
+/// recorded by `KeystrokeRecorder`.
 ///
 /// Times are taken on the host clock (ScreenCaptureKit's and the camera's clock) and
 /// shifted to source time at the end, once the studio video's first frame is known.

@@ -125,6 +125,9 @@ final class Preferences {
     /// Videos also keep a clean copy (no pointer, clicks or bubble), the camera and the
     /// pointer events, so they can be opened in the Video studio.
     var recordStudioData: Bool { didSet { defaults.set(recordStudioData, forKey: "recordStudioData") } }
+    /// Shortcuts and special keys are recorded for the studio's keystroke overlay (never
+    /// what is typed). Needs Input Monitoring; off by default.
+    var recordShowKeys: Bool { didSet { defaults.set(recordShowKeys, forKey: "recordShowKeys") } }
 
     /// Shortcuts macOS refused (already taken by another app or not allowed).
     var unavailableShortcuts: Set<ShortcutAction> = []
@@ -213,6 +216,7 @@ final class Preferences {
         cameraSize = defaults.string(forKey: "cameraSize").flatMap(CameraBubbleSize.init) ?? .medium
         cameraMirror = defaults.bool(forKey: "cameraMirror")
         recordStudioData = defaults.bool(forKey: "recordStudioData")
+        recordShowKeys = defaults.bool(forKey: "recordShowKeys")
         lastAnnotationStyle = defaults.data(forKey: "lastAnnotationStyle").flatMap { try? JSONDecoder().decode(AnnotationStyle.self, from: $0) }
         savedStyles = defaults.data(forKey: "savedStyles").flatMap { try? JSONDecoder().decode([NamedStyle].self, from: $0) } ?? []
         lastBackground = defaults.data(forKey: "lastBackground").flatMap { try? JSONDecoder().decode(BackgroundStyle.self, from: $0) } ?? BackgroundStyle()

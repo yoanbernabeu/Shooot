@@ -212,6 +212,8 @@ extension StudioDocument {
         case let .clip(id): deleteClip(id)
         case let .zoom(id): deleteZoom(id)
         case let .hidden(id): deleteHiddenRange(id)
+        case let .caption(id): deleteCaption(id)
+        case let .keystroke(index): hideKeystroke(index)
         case .none: NSSound.beep()
         }
     }

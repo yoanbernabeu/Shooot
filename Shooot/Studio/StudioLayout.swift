@@ -124,9 +124,26 @@ nonisolated struct StudioExportSettings: Codable, Equatable, Sendable {
         }
     }
 
+    /// How captions leave the studio.
+    enum CaptionMode: String, Codable, CaseIterable, Identifiable, Sendable {
+        case burnedIn, srt, off
+        var id: String { rawValue }
+    }
+
     var format: Format = .mp4
     var resolution: Resolution = .p1080
     var fps = 60
+    var captions: CaptionMode = .burnedIn
+
+    init() {}
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        format = c.tolerant(Format.self, .format) ?? .mp4
+        resolution = c.tolerant(Resolution.self, .resolution) ?? .p1080
+        fps = c.tolerant(Int.self, .fps) == 30 ? 30 : 60
+        captions = c.tolerant(CaptionMode.self, .captions) ?? .burnedIn
+    }
 
     /// Short side of the output for these settings.
     var shortSide: Int { format == .gif ? resolution.gifShortSide : resolution.rawValue }

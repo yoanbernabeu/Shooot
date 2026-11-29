@@ -1,4 +1,5 @@
 import AppKit
+import Observation
 import AVFoundation
 import SwiftUI
 
@@ -40,6 +41,7 @@ final class StudioController {
                 session.onClose = { [weak self] in self?.sessions[projectID] = nil }
                 sessions[projectID] = session
                 session.show()
+                watchLibrary()
             } catch {
                 HUD.shared.show(symbol: "exclamationmark.triangle", title: "Couldn't open the Video studio", detail: error.localizedDescription)
             }
@@ -49,6 +51,29 @@ final class StudioController {
     /// Closes the studio of a project (removed from the history).
     func close(projectID: UUID) {
         sessions[projectID]?.close()
+    }
+
+    private var isWatchingLibrary = false
+
+    /// Closes a studio whose recording is removed from the history (its edits are saved
+    /// first, while the files still exist: removal can be undone for a few seconds).
+    private func watchLibrary() {
+        guard !isWatchingLibrary, !sessions.isEmpty else { return }
+        isWatchingLibrary = true
+        withObservationTracking {
+            _ = CaptureStore.shared.items
+        } onChange: { [weak self] in
+            Task { @MainActor in
+                self?.isWatchingLibrary = false
+                self?.libraryChanged()
+            }
+        }
+    }
+
+    private func libraryChanged() {
+        let ids = Set(CaptureStore.shared.items.map(\.id))
+        for projectID in sessions.keys where !ids.contains(projectID) { close(projectID: projectID) }
+        watchLibrary()
     }
 
     /// Reads the project's files off the main thread.
@@ -137,7 +162,7 @@ final class StudioSession: NSObject, NSWindowDelegate {
 
     // MARK: - Keyboard
 
-    /// Window shortcuts: Space, arrows, S, R, Z, ⌫, ⌘Z, ⇧⌘Z, ⌘+ / ⌘−, K / L.
+    /// Window shortcuts: Space, arrows, S, R, Z, ⌫, ⌘Z, ⇧⌘Z, ⌘+ / ⌘−, J / K / L.
     private func installKeyMonitor() {
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             let handled = MainActor.assumeIsolated { () -> Bool in
@@ -178,8 +203,9 @@ final class StudioSession: NSObject, NSWindowDelegate {
             case "s": document.splitAtPlayhead()
             case "r": document.cycleSpeed()
             case "z": document.addZoom(at: document.sourceTime)
+            case "j": document.shuttle(forward: false)
             case "k": document.pause()
-            case "l": if !document.clock.isPlaying { document.togglePlay() }
+            case "l": document.shuttle(forward: true)
             default: return false
             }
         }
