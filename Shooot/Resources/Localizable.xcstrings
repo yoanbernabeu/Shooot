@@ -1697,6 +1697,22 @@
         }
       }
     },
+    "Change Framing" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifier le cadrage"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar el encuadre"
+          }
+        }
+      }
+    },
     "Change Idle Cursor" : {
       "localizations" : {
         "fr" : {
@@ -2689,6 +2705,22 @@
         }
       }
     },
+    "Crops the recording to the frame and follows the action." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recadre l’enregistrement au format et suit l’action."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recorta la grabación al formato y sigue la acción."
+          }
+        }
+      }
+    },
     "Cursor" : {
       "localizations" : {
         "fr" : {
@@ -3409,6 +3441,22 @@
         }
       }
     },
+    "Fill" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remplir"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rellenar"
+          }
+        }
+      }
+    },
     "Finds names, addresses, emails, phone, card, IBAN and ID numbers, IP addresses and tokens, and covers them with a black rectangle." : {
       "localizations" : {
         "es" : {
@@ -3453,6 +3501,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Premier numéro"
+          }
+        }
+      }
+    },
+    "Fit" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajuster"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajustar"
           }
         }
       }
@@ -3693,6 +3757,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Frecuencia de fotogramas"
+          }
+        }
+      }
+    },
+    "Framing" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cadrage"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encuadre"
           }
         }
       }
@@ -4989,6 +5069,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No se guarda en una carpeta: usa Mostrar en la notificación para conservarlo."
+          }
+        }
+      }
+    },
+    "Not saved to a folder: use Show to keep it." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non enregistrée dans un dossier : utilisez Afficher pour la garder."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se ha guardado en ninguna carpeta: usa Mostrar para conservarlo."
           }
         }
       }
@@ -7533,6 +7629,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mostrar la escritura"
+          }
+        }
+      }
+    },
+    "Shows the whole recording inside the frame." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Affiche tout l’enregistrement dans le cadre."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muestra toda la grabación dentro del marco."
           }
         }
       }

@@ -1,9 +1,0 @@
-{
-  "Framing": {"fr": "Cadrage", "es": "Encuadre"},
-  "Fit": {"fr": "Ajuster", "es": "Ajustar"},
-  "Fill": {"fr": "Remplir", "es": "Rellenar"},
-  "Change Framing": {"fr": "Modifier le cadrage", "es": "Cambiar el encuadre"},
-  "Crops the recording to the frame and follows the action.": {"fr": "Recadre l’enregistrement au format et suit l’action.", "es": "Recorta la grabación al formato y sigue la acción."},
-  "Shows the whole recording inside the frame.": {"fr": "Affiche tout l’enregistrement dans le cadre.", "es": "Muestra toda la grabación dentro del marco."},
-  "Not saved to a folder: use Show to keep it.": {"fr": "Non enregistrée dans un dossier : utilisez Afficher pour la garder.", "es": "No se ha guardado en ninguna carpeta: usa Mostrar para conservarlo."}
-}
