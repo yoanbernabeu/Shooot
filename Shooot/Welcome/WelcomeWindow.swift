@@ -45,9 +45,10 @@ private struct WelcomeView: View {
     let onDone: () -> Void
     @State private var isGranted = ScreenPermission.isGranted
     @State private var hasRequested = ScreenPermission.hasRequested
-    @State private var didOpenSettings = false
-    /// Asked during this session: coming back to Shooot then likely means a visit to System Settings.
-    @State private var isAwaitingReturn = false
+    /// System Settings came to the front since Shooot asked (from our button or the system prompt).
+    @State private var visitedSettings = false
+    /// Back from System Settings without the permission showing yet: macOS may need a relaunch.
+    @State private var needsRelaunch = false
 
     private var version: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
@@ -68,7 +69,11 @@ private struct WelcomeView: View {
             Viewfinder()
                 .padding(.bottom, 12)
 
-            InfoRow(title: "Screen Recording", subtitle: permissionStatus) {
+            InfoRow(
+                title: "Screen Recording",
+                subtitle: permissionStatus,
+                subtitleLink: needsRelaunch && !isGranted ? InfoRowLink(title: "Open Settings…") { ScreenPermission.openSettings() } : nil
+            ) {
                 permissionAccessory
             }
             do {
@@ -120,9 +125,13 @@ private struct WelcomeView: View {
         .padding(.top, 40)
         .padding(.bottom, 24)
         .frame(width: 480)
-        // Back from System Settings (or from the system prompt): offer the relaunch macOS may need.
+        .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didActivateApplicationNotification)) { note in
+            let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+            if hasRequested, app?.bundleIdentifier == "com.apple.systempreferences" { visitedSettings = true }
+        }
+        // Back from System Settings: offer the relaunch macOS may need to apply the permission.
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            if isAwaitingReturn && !isGranted { didOpenSettings = true }
+            if visitedSettings && !isGranted { needsRelaunch = true }
         }
         .task {
             while !Task.isCancelled {
@@ -135,7 +144,7 @@ private struct WelcomeView: View {
     private var permissionStatus: LocalizedStringKey {
         if isGranted { return "Allowed" }
         // macOS often applies the permission only once the app has relaunched.
-        if didOpenSettings { return "Turned it on? Relaunch to finish." }
+        if needsRelaunch { return "Turned it on? Relaunch to finish." }
         if hasRequested { return "Turn it on in System Settings" }
         return "Required to capture"
     }
@@ -151,19 +160,15 @@ private struct WelcomeView: View {
                 Circle()
                     .fill(Theme.signal)
                     .frame(width: 7, height: 7)
-                if didOpenSettings {
+                if needsRelaunch {
                     Button("Relaunch Shooot") { AppRelauncher.relaunch() }
                 } else if hasRequested {
-                    Button("Open Settings…") {
-                        ScreenPermission.openSettings()
-                        didOpenSettings = true
-                    }
+                    Button("Open Settings…") { ScreenPermission.openSettings() }
                 } else {
                     // First time: the system prompt explains and links to System Settings itself.
                     Button("Allow…") {
                         ScreenPermission.request()
                         hasRequested = true
-                        isAwaitingReturn = true
                     }
                 }
             }
@@ -220,9 +225,16 @@ nonisolated private struct ThirdsGrid: Shape {
     }
 }
 
+/// Quiet secondary action, shown as a text link after a row's subtitle.
+private struct InfoRowLink {
+    let title: LocalizedStringKey
+    let action: () -> Void
+}
+
 private struct InfoRow<Accessory: View>: View {
     let title: LocalizedStringKey
     var subtitle: LocalizedStringKey?
+    var subtitleLink: InfoRowLink?
     @ViewBuilder let accessory: Accessory
 
     var body: some View {
@@ -231,9 +243,16 @@ private struct InfoRow<Accessory: View>: View {
                 Text(title)
                     .font(.body.weight(.medium))
                 if let subtitle {
-                    Text(subtitle)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    HStack(spacing: 6) {
+                        Text(subtitle)
+                        if let subtitleLink {
+                            Button(subtitleLink.title, action: subtitleLink.action)
+                                .buttonStyle(.plain)
+                                .underline()
+                        }
+                    }
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                 }
             }
             Spacer()

@@ -9,10 +9,6 @@ enum ScreenPermission {
     /// macOS shows its own prompt only the first time: afterwards, System Settings is the way.
     static var hasRequested: Bool { UserDefaults.standard.bool(forKey: requestedKey) }
 
-    static func requestIfNeeded() {
-        if !isGranted { request() }
-    }
-
     /// Shows the system prompt (the first time macOS asks for this app; silent afterwards).
     static func request() {
         UserDefaults.standard.set(true, forKey: requestedKey)
