@@ -1185,6 +1185,22 @@
         }
       }
     },
+    "Choose the microphone" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisir le micro"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elegir el micrófono"
+          }
+        }
+      }
+    },
     "Choose…" : {
       "localizations" : {
         "es" : {
@@ -1405,6 +1421,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Commande"
+          }
+        }
+      }
+    },
+    "Computer audio: off" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son de l’ordinateur : désactivé"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audio del ordenador: desactivado"
+          }
+        }
+      }
+    },
+    "Computer audio: on" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son de l’ordinateur : activé"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audio del ordenador: activado"
           }
         }
       }
@@ -1789,6 +1837,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Double-cliquez pour annoter"
+          }
+        }
+      }
+    },
+    "Draws a ring where you click, in the video." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dessine un cercle là où vous cliquez, dans la vidéo."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dibuja un círculo donde haces clic, en el vídeo."
           }
         }
       }
@@ -2449,22 +2513,6 @@
         }
       }
     },
-    "Highlight clicks" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mettre en évidence les clics"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Resaltar los clics"
-          }
-        }
-      }
-    },
     "Highlighter" : {
       "localizations" : {
         "es" : {
@@ -2705,6 +2753,54 @@
         }
       }
     },
+    "Microphone" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Micro"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Micrófono"
+          }
+        }
+      }
+    },
+    "Microphone: %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Micro : %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Micrófono: %@"
+          }
+        }
+      }
+    },
+    "Microphone: off" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Micro : désactivé"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Micrófono: desactivado"
+          }
+        }
+      }
+    },
     "Mist" : {
       "localizations" : {
         "es" : {
@@ -2925,6 +3021,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucune capture trouvée"
+          }
+        }
+      }
+    },
+    "No microphone" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun micro"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ningún micrófono"
           }
         }
       }
@@ -4609,6 +4721,38 @@
         }
       }
     },
+    "Show clicks" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher les clics"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar los clics"
+          }
+        }
+      }
+    },
+    "Show clicks: draws a ring where you click, in the video." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher les clics : dessine un cercle là où vous cliquez, dans la vidéo."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar los clics: dibuja un círculo donde haces clic, en el vídeo."
+          }
+        }
+      }
+    },
     "Show in Finder" : {
       "localizations" : {
         "es" : {
@@ -5069,6 +5213,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Basculer entre zone et fenêtre"
+          }
+        }
+      }
+    },
+    "System Default" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réglage du système"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Predeterminado del sistema"
           }
         }
       }
