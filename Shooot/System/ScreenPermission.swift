@@ -3,8 +3,20 @@ import AppKit
 enum ScreenPermission {
     static var isGranted: Bool { CGPreflightScreenCaptureAccess() }
 
+    private static let requestedKey = "screenAccessRequested"
+
+    /// Shooot already asked once (from the welcome window or a capture).
+    /// macOS shows its own prompt only the first time: afterwards, System Settings is the way.
+    static var hasRequested: Bool { UserDefaults.standard.bool(forKey: requestedKey) }
+
     static func requestIfNeeded() {
-        if !isGranted { CGRequestScreenCaptureAccess() }
+        if !isGranted { request() }
+    }
+
+    /// Shows the system prompt (the first time macOS asks for this app; silent afterwards).
+    static func request() {
+        UserDefaults.standard.set(true, forKey: requestedKey)
+        CGRequestScreenCaptureAccess()
     }
 
     /// Checks the permission and, if missing, explains how to enable it.
@@ -25,7 +37,7 @@ enum ScreenPermission {
     }
 
     static func openSettings() {
-        CGRequestScreenCaptureAccess()
+        request()
         if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture") {
             NSWorkspace.shared.open(url)
         }
