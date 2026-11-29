@@ -129,6 +129,22 @@
         }
       }
     },
+    "%lld zooms" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld zooms"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld zooms"
+          }
+        }
+      }
+    },
     "1 2 3" : {
       "localizations" : {
         "es" : {
@@ -189,6 +205,150 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A B C"
+          }
+        }
+      }
+    },
+    "A discreet “typing…” badge while you type. What you typed was never recorded." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un indicateur discret « saisie… » pendant que vous tapez. Ce que vous avez tapé n’a jamais été enregistré."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un indicador discreto «escribiendo…» mientras escribes. Lo que escribiste nunca se grabó."
+          }
+        }
+      }
+    },
+    "A ring where you click." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un anneau là où vous cliquez."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un anillo donde haces clic."
+          }
+        }
+      }
+    },
+    "Add Caption" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter un sous-titre"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir subtítulo"
+          }
+        }
+      }
+    },
+    "Add Zoom" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter un zoom"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir zoom"
+          }
+        }
+      }
+    },
+    "Add Zoom at Playhead" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter un zoom à la tête de lecture"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir zoom en el cabezal"
+          }
+        }
+      }
+    },
+    "Add a background, zooms that follow your clicks and a smoother cursor. You can always open a recording in the studio from its thumbnail or the History." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajoutez un fond, des zooms qui suivent vos clics et un curseur plus fluide. Vous pouvez toujours ouvrir un enregistrement dans le studio depuis sa vignette ou l’historique."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añade un fondo, zooms que siguen tus clics y un cursor más fluido. Siempre puedes abrir una grabación en el estudio desde su miniatura o el historial."
+          }
+        }
+      }
+    },
+    "Add a zoom at the playhead" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter un zoom à la tête de lecture"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir un zoom en el cabezal"
+          }
+        }
+      }
+    },
+    "Add zoom" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter un zoom"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir zoom"
+          }
+        }
+      }
+    },
+    "Adjust Caption Timing" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajuster le minutage du sous-titre"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajustar la sincronización del subtítulo"
           }
         }
       }
@@ -333,6 +493,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tout-en-un"
+          }
+        }
+      }
+    },
+    "Allow Shooot in System Settings › Privacy & Security › Camera." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autorisez Shooot dans Réglages Système › Confidentialité et sécurité › Caméra."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permite Shooot en Ajustes del Sistema › Privacidad y seguridad › Cámara."
+          }
+        }
+      }
+    },
+    "Allow Shooot in System Settings › Privacy & Security › Input Monitoring." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autorisez Shooot dans Réglages Système › Confidentialité et sécurité › Surveillance de l’entrée."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permite Shooot en Ajustes del Sistema › Privacidad y seguridad › Monitorización de entrada."
           }
         }
       }
@@ -721,6 +913,38 @@
         }
       }
     },
+    "Automatic zoom" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoom automatique"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoom automático"
+          }
+        }
+      }
+    },
+    "Back 5 seconds" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reculer de 5 secondes"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retroceder 5 segundos"
+          }
+        }
+      }
+    },
     "Background" : {
       "localizations" : {
         "es" : {
@@ -733,6 +957,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fond"
+          }
+        }
+      }
+    },
+    "Balanced" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Équilibré"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Equilibrado"
           }
         }
       }
@@ -801,6 +1041,22 @@
         }
       }
     },
+    "Bottom" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bas"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abajo"
+          }
+        }
+      }
+    },
     "Bottom left" : {
       "localizations" : {
         "es" : {
@@ -865,6 +1121,134 @@
         }
       }
     },
+    "Bubble" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bulle"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Burbuja"
+          }
+        }
+      }
+    },
+    "Burned in" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Incrustés"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Incrustados"
+          }
+        }
+      }
+    },
+    "Calm" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calme"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tranquilo"
+          }
+        }
+      }
+    },
+    "Camera" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caméra"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cámara"
+          }
+        }
+      }
+    },
+    "Camera disconnected" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caméra déconnectée"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cámara desconectada"
+          }
+        }
+      }
+    },
+    "Camera hidden" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caméra masquée"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cámara oculta"
+          }
+        }
+      }
+    },
+    "Camera: %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caméra : %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cámara: %@"
+          }
+        }
+      }
+    },
+    "Camera: off" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caméra : désactivée"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cámara: desactivada"
+          }
+        }
+      }
+    },
     "Cancel" : {
       "localizations" : {
         "es" : {
@@ -877,6 +1261,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Annuler"
+          }
+        }
+      }
+    },
+    "Caption" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sous-titre"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subtítulo"
+          }
+        }
+      }
+    },
+    "Captions" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sous-titres"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subtítulos"
           }
         }
       }
@@ -1153,6 +1569,326 @@
         }
       }
     },
+    "Change Background" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changer le fond"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar el fondo"
+          }
+        }
+      }
+    },
+    "Change Camera Shape" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changer la forme de la caméra"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar la forma de la cámara"
+          }
+        }
+      }
+    },
+    "Change Caption Size" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changer la taille des sous-titres"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar el tamaño de los subtítulos"
+          }
+        }
+      }
+    },
+    "Change Click Effect" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changer l’effet de clic"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar el efecto de clic"
+          }
+        }
+      }
+    },
+    "Change Corner Radius" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changer l’arrondi"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar el redondeo"
+          }
+        }
+      }
+    },
+    "Change Cursor Size" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changer la taille du curseur"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar el tamaño del cursor"
+          }
+        }
+      }
+    },
+    "Change Cursor Smoothing" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changer le lissage du curseur"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar el suavizado del cursor"
+          }
+        }
+      }
+    },
+    "Change Frame" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changer le cadre"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar el encuadre"
+          }
+        }
+      }
+    },
+    "Change Idle Cursor" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changer le curseur inactif"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar el cursor inactivo"
+          }
+        }
+      }
+    },
+    "Change Keystroke Size" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changer la taille des touches"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar el tamaño de las teclas"
+          }
+        }
+      }
+    },
+    "Change Motion Blur" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changer le flou de mouvement"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar el desenfoque de movimiento"
+          }
+        }
+      }
+    },
+    "Change Padding" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changer la marge"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar el margen"
+          }
+        }
+      }
+    },
+    "Change Shadow" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changer l’ombre"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar la sombra"
+          }
+        }
+      }
+    },
+    "Change Speed" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changer la vitesse"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar la velocidad"
+          }
+        }
+      }
+    },
+    "Change Typing Badge" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changer l’indicateur de saisie"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar el indicador de escritura"
+          }
+        }
+      }
+    },
+    "Change Zoom Scale" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changer le grossissement"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar la ampliación"
+          }
+        }
+      }
+    },
+    "Change Zoom Sensitivity" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changer la sensibilité du zoom"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar la sensibilidad del zoom"
+          }
+        }
+      }
+    },
+    "Change Zoom Target" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changer la cible du zoom"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar el objetivo del zoom"
+          }
+        }
+      }
+    },
+    "Change Zoom Transition" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changer la transition du zoom"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar la transición del zoom"
+          }
+        }
+      }
+    },
+    "Change the speed of the selected clip" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changer la vitesse du plan sélectionné"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar la velocidad del clip seleccionado"
+          }
+        }
+      }
+    },
     "Check the result before sharing." : {
       "localizations" : {
         "es" : {
@@ -1185,6 +1921,22 @@
         }
       }
     },
+    "Choose the camera" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisir la caméra"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elegir la cámara"
+          }
+        }
+      }
+    },
     "Choose the microphone" : {
       "localizations" : {
         "fr" : {
@@ -1213,6 +1965,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Choisir…"
+          }
+        }
+      }
+    },
+    "Circle" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cercle"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Círculo"
           }
         }
       }
@@ -1293,6 +2061,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cliquez sur un raccourci, puis appuyez sur les nouvelles touches. La touche Effacer le supprime."
+          }
+        }
+      }
+    },
+    "Click effect" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effet de clic"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Efecto de clic"
+          }
+        }
+      }
+    },
+    "Click to frame a fixed point" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cliquez pour cadrer un point fixe"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haz clic para encuadrar un punto fijo"
+          }
+        }
+      }
+    },
+    "Clip" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plan"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clip"
+          }
+        }
+      }
+    },
+    "Clip %@ to %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plan de %1$@ à %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clip de %1$@ a %2$@"
           }
         }
       }
@@ -1457,6 +2289,22 @@
         }
       }
     },
+    "Continuity Camera" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caméra de continuité"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cámara de Continuidad"
+          }
+        }
+      }
+    },
     "Control" : {
       "localizations" : {
         "es" : {
@@ -1517,6 +2365,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Copiée dans le presse-papiers"
+          }
+        }
+      }
+    },
+    "Copied to the clipboard, like your captures." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiée dans le presse-papiers, comme vos captures."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se copia en el portapapeles, como tus capturas."
           }
         }
       }
@@ -1665,6 +2529,54 @@
         }
       }
     },
+    "Couldn't export the video" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible d’exporter la vidéo"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se ha podido exportar el vídeo"
+          }
+        }
+      }
+    },
+    "Couldn't generate captions" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de générer les sous-titres"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se han podido generar los subtítulos"
+          }
+        }
+      }
+    },
+    "Couldn't open the Video studio" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible d’ouvrir le studio vidéo"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se ha podido abrir el estudio de vídeo"
+          }
+        }
+      }
+    },
     "Couldn't save the capture" : {
       "localizations" : {
         "es" : {
@@ -1693,6 +2605,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No se ha podido guardar la grabación"
+          }
+        }
+      }
+    },
+    "Couldn't save the studio edits" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible d’enregistrer les modifications du studio"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se han podido guardar los cambios del estudio"
+          }
+        }
+      }
+    },
+    "Couldn't start the camera" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de démarrer la caméra"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se ha podido iniciar la cámara"
           }
         }
       }
@@ -1745,6 +2689,22 @@
         }
       }
     },
+    "Cursor" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Curseur"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cursor"
+          }
+        }
+      }
+    },
     "Custom colour" : {
       "localizations" : {
         "es" : {
@@ -1793,6 +2753,86 @@
         }
       }
     },
+    "Delete Caption" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer le sous-titre"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminar el subtítulo"
+          }
+        }
+      }
+    },
+    "Delete Clip" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer le plan"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminar el clip"
+          }
+        }
+      }
+    },
+    "Delete Zoom" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer le zoom"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminar el zoom"
+          }
+        }
+      }
+    },
+    "Delete the selection" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer la sélection"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminar la selección"
+          }
+        }
+      }
+    },
+    "Delete this caption" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer ce sous-titre"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminar este subtítulo"
+          }
+        }
+      }
+    },
     "Deselect" : {
       "localizations" : {
         "es" : {
@@ -1825,6 +2865,38 @@
         }
       }
     },
+    "Double-click to add a caption" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Double-cliquez pour ajouter un sous-titre"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haz doble clic para añadir un subtítulo"
+          }
+        }
+      }
+    },
+    "Double-click to add a zoom" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Double-cliquez pour ajouter un zoom"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haz doble clic para añadir un zoom"
+          }
+        }
+      }
+    },
     "Double-click to annotate" : {
       "localizations" : {
         "es" : {
@@ -1837,6 +2909,102 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Double-cliquez pour annoter"
+          }
+        }
+      }
+    },
+    "Downloading the language model…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Téléchargement du modèle de langue…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descargando el modelo de idioma…"
+          }
+        }
+      }
+    },
+    "Drag across the Camera track to hide the camera for a moment. You can also drag the bubble in the preview." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Faites glisser sur la piste Caméra pour masquer la caméra un moment. Vous pouvez aussi déplacer la bulle dans l’aperçu."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrastra sobre la pista Cámara para ocultar la cámara un momento. También puedes arrastrar la burbuja en la vista previa."
+          }
+        }
+      }
+    },
+    "Drag to hide the camera" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Faites glisser pour masquer la caméra"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrastra para ocultar la cámara"
+          }
+        }
+      }
+    },
+    "Drag to move the camera; it snaps to the nearest corner" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Faites glisser pour déplacer la caméra ; elle se cale dans le coin le plus proche"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrastra para mover la cámara; se ajusta a la esquina más cercana"
+          }
+        }
+      }
+    },
+    "Drag to move." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Faites glisser pour déplacer."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrastra para mover."
+          }
+        }
+      }
+    },
+    "Drag to move. Kept on its own track, editable in the studio." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Faites glisser pour déplacer. Enregistrée sur sa propre piste, modifiable dans le studio."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrastra para mover. Se graba en su propia pista, editable en el estudio."
           }
         }
       }
@@ -1869,6 +3037,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pendant une sélection"
+          }
+        }
+      }
+    },
+    "Edit" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifier"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editar"
+          }
+        }
+      }
+    },
+    "Edit Caption" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifier le sous-titre"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editar el subtítulo"
+          }
+        }
+      }
+    },
+    "Edit in Video Studio" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifier dans le studio vidéo"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editar en el estudio de vídeo"
           }
         }
       }
@@ -1933,6 +3149,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Braise"
+          }
+        }
+      }
+    },
+    "End earlier" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finir plus tôt"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminar antes"
+          }
+        }
+      }
+    },
+    "End later" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finir plus tard"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminar después"
           }
         }
       }
@@ -2033,6 +3281,38 @@
         }
       }
     },
+    "Export with the current settings and copy the video" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exporter avec les réglages actuels et copier la vidéo"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exportar con los ajustes actuales y copiar el vídeo"
+          }
+        }
+      }
+    },
+    "Exported" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exportée"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exportado"
+          }
+        }
+      }
+    },
     "Export…" : {
       "localizations" : {
         "es" : {
@@ -2045,6 +3325,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Exporter…"
+          }
+        }
+      }
+    },
+    "Fades out when the pointer rests." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S’efface quand le pointeur ne bouge plus."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se desvanece cuando el puntero se detiene."
+          }
+        }
+      }
+    },
+    "Feed post" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Publication"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Publicación"
           }
         }
       }
@@ -2161,6 +3473,22 @@
         }
       }
     },
+    "Fixed" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fixe"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fijo"
+          }
+        }
+      }
+    },
     "Fixed padding, identical on every capture. Click to scale it." : {
       "localizations" : {
         "es" : {
@@ -2241,6 +3569,38 @@
         }
       }
     },
+    "Follow cursor" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suivre le curseur"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seguir el cursor"
+          }
+        }
+      }
+    },
+    "Follows your clicks and typing. %lld zooms placed on the timeline; drag them to adjust." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suit vos clics et votre saisie. %lld zooms placés sur la timeline ; faites-les glisser pour les ajuster."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sigue tus clics y lo que escribes. %lld zooms colocados en la línea de tiempo; arrástralos para ajustarlos."
+          }
+        }
+      }
+    },
     "Forever" : {
       "localizations" : {
         "es" : {
@@ -2269,6 +3629,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Format"
+          }
+        }
+      }
+    },
+    "Forward 5 seconds" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avancer de 5 secondes"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avanzar 5 segundos"
+          }
+        }
+      }
+    },
+    "Frame" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cadre"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encuadre"
           }
         }
       }
@@ -2385,6 +3777,54 @@
         }
       }
     },
+    "Generate Again" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Générer à nouveau"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volver a generar"
+          }
+        }
+      }
+    },
+    "Generate Captions" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Générer les sous-titres"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Generar subtítulos"
+          }
+        }
+      }
+    },
+    "Generate captions in the Text tab" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Générez les sous-titres dans l’onglet Texte"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Genera los subtítulos en la pestaña Texto"
+          }
+        }
+      }
+    },
     "Graphite" : {
       "localizations" : {
         "es" : {
@@ -2449,6 +3889,54 @@
         }
       }
     },
+    "Hide" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar"
+          }
+        }
+      }
+    },
+    "Hide Camera" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer la caméra"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar la cámara"
+          }
+        }
+      }
+    },
+    "Hide Keystroke" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer la touche"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar la tecla"
+          }
+        }
+      }
+    },
     "Hide desktop icons" : {
       "localizations" : {
         "es" : {
@@ -2497,6 +3985,22 @@
         }
       }
     },
+    "Hide when idle" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer à l’arrêt"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar en reposo"
+          }
+        }
+      }
+    },
     "Hiding personal info…" : {
       "localizations" : {
         "es" : {
@@ -2509,6 +4013,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Masquage des infos personnelles…"
+          }
+        }
+      }
+    },
+    "High" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fort"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alto"
           }
         }
       }
@@ -2657,6 +4177,70 @@
         }
       }
     },
+    "Keeps a second, clean copy of each video, with the pointer and the camera on their own tracks, so you can edit it in the studio. Uses more disk space." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conserve une seconde copie propre de chaque vidéo, avec le pointeur et la caméra sur leurs propres pistes, pour pouvoir la modifier dans le studio. Utilise plus d'espace disque."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guarda una segunda copia limpia de cada vídeo, con el puntero y la cámara en sus propias pistas, para que puedas editarla en el estudio. Ocupa más espacio en disco."
+          }
+        }
+      }
+    },
+    "Keys" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touches"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teclas"
+          }
+        }
+      }
+    },
+    "Keystrokes" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touches"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teclas"
+          }
+        }
+      }
+    },
+    "Language" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Langue"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Idioma"
+          }
+        }
+      }
+    },
     "Later" : {
       "localizations" : {
         "es" : {
@@ -2689,6 +4273,22 @@
         }
       }
     },
+    "Lively" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dynamique"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dinámico"
+          }
+        }
+      }
+    },
     "Login item needs your approval" : {
       "localizations" : {
         "es" : {
@@ -2701,6 +4301,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "L'ouverture automatique attend votre accord"
+          }
+        }
+      }
+    },
+    "Low" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Léger"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bajo"
           }
         }
       }
@@ -2801,6 +4417,22 @@
         }
       }
     },
+    "Mirror" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Miroir"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espejo"
+          }
+        }
+      }
+    },
     "Mist" : {
       "localizations" : {
         "es" : {
@@ -2829,6 +4461,102 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mousse"
+          }
+        }
+      }
+    },
+    "Motion blur" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flou de mouvement"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desenfoque de movimiento"
+          }
+        }
+      }
+    },
+    "Move Camera" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déplacer la caméra"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mover la cámara"
+          }
+        }
+      }
+    },
+    "Move Caption" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déplacer le sous-titre"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mover el subtítulo"
+          }
+        }
+      }
+    },
+    "Move Captions" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déplacer les sous-titres"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mover los subtítulos"
+          }
+        }
+      }
+    },
+    "Move Keystrokes" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déplacer les touches"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mover las teclas"
+          }
+        }
+      }
+    },
+    "Move Zoom" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déplacer le zoom"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mover el zoom"
           }
         }
       }
@@ -2897,6 +4625,22 @@
         }
       }
     },
+    "New caption" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouveau sous-titre"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuevo subtítulo"
+          }
+        }
+      }
+    },
     "Night" : {
       "localizations" : {
         "es" : {
@@ -2925,6 +4669,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sans fond"
+          }
+        }
+      }
+    },
+    "No camera" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune caméra"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin cámara"
+          }
+        }
+      }
+    },
+    "No camera is available." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune caméra n'est disponible."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay ninguna cámara disponible."
           }
         }
       }
@@ -3005,6 +4781,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucune capture modifiée"
+          }
+        }
+      }
+    },
+    "No keystrokes in this recording. Turn on Show keystrokes in the recording bar to show your shortcuts, never what you type." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune touche dans cet enregistrement. Activez Afficher les touches dans la barre d’enregistrement pour montrer vos raccourcis, jamais ce que vous tapez."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay teclas en esta grabación. Activa Mostrar las teclas en la barra de grabación para mostrar tus atajos, nunca lo que escribes."
           }
         }
       }
@@ -3105,6 +4897,38 @@
         }
       }
     },
+    "No sound to transcribe" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun son à transcrire"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay sonido que transcribir"
+          }
+        }
+      }
+    },
+    "No speech found" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune parole détectée"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se ha detectado voz"
+          }
+        }
+      }
+    },
     "No subject found" : {
       "localizations" : {
         "fr" : {
@@ -3153,6 +4977,38 @@
         }
       }
     },
+    "Not saved to a folder: use Show in the notification to keep it." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non enregistrée dans un dossier : utilisez Afficher dans la notification pour la garder."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se guarda en una carpeta: usa Mostrar en la notificación para conservarlo."
+          }
+        }
+      }
+    },
+    "Nothing is left to play: every part of the recording was cut." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus rien à lire : toutes les parties de l’enregistrement ont été coupées."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No queda nada que reproducir: se han cortado todas las partes de la grabación."
+          }
+        }
+      }
+    },
     "Nothing to trim" : {
       "localizations" : {
         "fr" : {
@@ -3165,6 +5021,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nada que recortar"
+          }
+        }
+      }
+    },
+    "Nothing was said in this language, or the sound is too quiet." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien n’a été dit dans cette langue, ou le son est trop faible."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se ha dicho nada en este idioma, o el sonido es demasiado bajo."
           }
         }
       }
@@ -3201,6 +5073,70 @@
         }
       }
     },
+    "Off" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désactivé"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No"
+          }
+        }
+      }
+    },
+    "Off: only the zooms you add are kept." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désactivé : seuls les zooms que vous ajoutez sont conservés."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desactivado: solo se conservan los zooms que añades."
+          }
+        }
+      }
+    },
+    "On" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activé"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sí"
+          }
+        }
+      }
+    },
+    "On-device transcription isn't available on this Mac." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La transcription sur l’appareil n’est pas disponible sur ce Mac."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La transcripción en el dispositivo no está disponible en este Mac."
+          }
+        }
+      }
+    },
     "One per line, e.g. a customer ID or an internal host. Start with re: for a regular expression." : {
       "localizations" : {
         "es" : {
@@ -3213,6 +5149,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Un par ligne, par exemple un identifiant client ou un serveur interne. Commencez par re: pour une expression régulière."
+          }
+        }
+      }
+    },
+    "Only videos recorded with this version of Shooot open in the Video studio." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seules les vidéos enregistrées avec cette version de Shooot s’ouvrent dans le studio vidéo."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo los vídeos grabados con esta versión de Shooot se abren en el estudio de vídeo."
           }
         }
       }
@@ -3345,6 +5297,38 @@
         }
       }
     },
+    "Open in Video Studio" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir dans le studio vidéo"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir en el estudio de vídeo"
+          }
+        }
+      }
+    },
+    "Open the Video studio after each recording" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir le studio vidéo après chaque enregistrement"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir el estudio de vídeo después de cada grabación"
+          }
+        }
+      }
+    },
     "Opens the editor right after each capture. Nothing is copied or saved until you click Done — useful when you hide personal information." : {
       "localizations" : {
         "es" : {
@@ -3421,6 +5405,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La marge suit la taille de la capture. Cliquez pour la garder fixe."
+          }
+        }
+      }
+    },
+    "Pause" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pause"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pausa"
+          }
+        }
+      }
+    },
+    "Pause (Space)" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pause (Espace)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pausa (Espacio)"
           }
         }
       }
@@ -3537,6 +5553,38 @@
         }
       }
     },
+    "Play" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lire"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reproducir"
+          }
+        }
+      }
+    },
+    "Play (Space)" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lire (Espace)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reproducir (Espacio)"
+          }
+        }
+      }
+    },
     "Play a sound" : {
       "localizations" : {
         "es" : {
@@ -3565,6 +5613,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Position"
+          }
+        }
+      }
+    },
+    "Prepare recordings for the Video studio" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Préparer les enregistrements pour le studio vidéo"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparar las grabaciones para el estudio de vídeo"
+          }
+        }
+      }
+    },
+    "Preparing…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Préparation…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparando…"
           }
         }
       }
@@ -3601,6 +5681,22 @@
         }
       }
     },
+    "Preview" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aperçu"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vista previa"
+          }
+        }
+      }
+    },
     "QR code copied" : {
       "localizations" : {
         "es" : {
@@ -3617,6 +5713,22 @@
         }
       }
     },
+    "Quick" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rapide"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rápida"
+          }
+        }
+      }
+    },
     "Quit Shooot" : {
       "localizations" : {
         "es" : {
@@ -3629,6 +5741,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quitter Shooot"
+          }
+        }
+      }
+    },
+    "Raw %@ · Final %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brut %1$@ · Final %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Original %1$@ · Final %2$@"
           }
         }
       }
@@ -3729,6 +5857,38 @@
         }
       }
     },
+    "Recorded %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistré le %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grabado el %@"
+          }
+        }
+      }
+    },
+    "Recorded today %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistré aujourd’hui à %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grabado hoy a las %@"
+          }
+        }
+      }
+    },
     "Recording" : {
       "localizations" : {
         "fr" : {
@@ -3793,6 +5953,38 @@
         }
       }
     },
+    "Recording without camera" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrement sans caméra"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grabando sin cámara"
+          }
+        }
+      }
+    },
+    "Recording without keystrokes" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrement sans les touches"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grabando sin las teclas"
+          }
+        }
+      }
+    },
     "Recording without microphone" : {
       "localizations" : {
         "fr" : {
@@ -3837,6 +6029,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Grabaciones"
+          }
+        }
+      }
+    },
+    "Records the shortcuts and special keys you press, never what you type, so the studio can show them. Needs Input Monitoring." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistre les raccourcis et les touches spéciales sur lesquels vous appuyez, jamais ce que vous tapez, pour que le studio puisse les afficher. Nécessite la surveillance de l’entrée."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Graba los atajos y las teclas especiales que pulsas, nunca lo que escribes, para que el estudio pueda mostrarlos. Requiere la monitorización de entrada."
           }
         }
       }
@@ -3917,6 +6125,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rehacer %@"
+          }
+        }
+      }
+    },
+    "Reels, Shorts" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reels, Shorts"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reels, Shorts"
           }
         }
       }
@@ -4065,6 +6289,22 @@
         }
       }
     },
+    "Replaces the captions with a new transcription" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remplace les sous-titres par une nouvelle transcription"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sustituye los subtítulos por una nueva transcripción"
+          }
+        }
+      }
+    },
     "Required to capture" : {
       "localizations" : {
         "es" : {
@@ -4093,6 +6333,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Annuler le recadrage"
+          }
+        }
+      }
+    },
+    "Reset Zoom" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réinitialiser le zoom"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restablecer el zoom"
+          }
+        }
+      }
+    },
+    "Reset to Automatic" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revenir à l’automatique"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volver a automático"
+          }
+        }
+      }
+    },
+    "Resize Camera" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redimensionner la caméra"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar el tamaño de la cámara"
+          }
+        }
+      }
+    },
+    "Resize Zoom" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redimensionner le zoom"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar la duración del zoom"
+          }
+        }
+      }
+    },
+    "Resolution" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Résolution"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resolución"
           }
         }
       }
@@ -4193,6 +6513,22 @@
         }
       }
     },
+    "Rounded" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrondie"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redondeada"
+          }
+        }
+      }
+    },
     "Save" : {
       "localizations" : {
         "es" : {
@@ -4257,6 +6593,54 @@
         }
       }
     },
+    "Saved" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrée"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardado"
+          }
+        }
+      }
+    },
+    "Saved to %@ and copied, like your captures." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrée dans %@ et copiée, comme vos captures."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se guarda en %@ y se copia, como tus capturas."
+          }
+        }
+      }
+    },
+    "Saved to %@, like your captures." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrée dans %@, comme vos captures."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se guarda en %@, como tus capturas."
+          }
+        }
+      }
+    },
     "Saved to %@." : {
       "localizations" : {
         "fr" : {
@@ -4301,6 +6685,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Guardando…"
+          }
+        }
+      }
+    },
+    "Scale" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grossissement"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ampliación"
           }
         }
       }
@@ -4529,6 +6929,22 @@
         }
       }
     },
+    "Select a zoom on the timeline to adjust it, or double-click the Zoom track to add one." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sélectionnez un zoom sur la timeline pour l’ajuster, ou double-cliquez sur la piste Zoom pour en ajouter un."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selecciona un zoom en la línea de tiempo para ajustarlo, o haz doble clic en la pista Zoom para añadir uno."
+          }
+        }
+      }
+    },
     "Self-Timer" : {
       "localizations" : {
         "es" : {
@@ -4541,6 +6957,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Retardateur"
+          }
+        }
+      }
+    },
+    "Sensitivity" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sensibilité"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sensibilidad"
           }
         }
       }
@@ -4593,6 +7025,22 @@
         }
       }
     },
+    "Shape" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forme"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forma"
+          }
+        }
+      }
+    },
     "Share" : {
       "localizations" : {
         "es" : {
@@ -4621,6 +7069,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Maj"
+          }
+        }
+      }
+    },
+    "Shooot can't use the camera" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shooot ne peut pas utiliser la caméra"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shooot no puede usar la cámara"
+          }
+        }
+      }
+    },
+    "Shooot isn't allowed to monitor the keyboard." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shooot n’est pas autorisé à surveiller le clavier."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shooot no tiene permiso para monitorizar el teclado."
+          }
+        }
+      }
+    },
+    "Shooot isn't allowed to use the camera." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shooot n'est pas autorisé à utiliser la caméra."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shooot no tiene permiso para usar la cámara."
           }
         }
       }
@@ -4721,6 +7217,118 @@
         }
       }
     },
+    "Show All Keystrokes" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher toutes les touches"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar todas las teclas"
+          }
+        }
+      }
+    },
+    "Show All Keystrokes (%lld hidden)" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher toutes les touches (%lld masquées)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar todas las teclas (%lld ocultas)"
+          }
+        }
+      }
+    },
+    "Show Camera" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher la caméra"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar la cámara"
+          }
+        }
+      }
+    },
+    "Show Captions" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher les sous-titres"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar los subtítulos"
+          }
+        }
+      }
+    },
+    "Show Cursor" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher le curseur"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar el cursor"
+          }
+        }
+      }
+    },
+    "Show Keystrokes" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher les touches"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar las teclas"
+          }
+        }
+      }
+    },
+    "Show camera" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher la caméra"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar la cámara"
+          }
+        }
+      }
+    },
     "Show clicks" : {
       "localizations" : {
         "fr" : {
@@ -4753,6 +7361,22 @@
         }
       }
     },
+    "Show cursor" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher le curseur"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar el cursor"
+          }
+        }
+      }
+    },
     "Show in Finder" : {
       "localizations" : {
         "es" : {
@@ -4765,6 +7389,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Afficher dans le Finder"
+          }
+        }
+      }
+    },
+    "Show keystrokes" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher les touches"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar las teclas"
+          }
+        }
+      }
+    },
+    "Show keystrokes: off" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher les touches : désactivé"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar las teclas: desactivado"
+          }
+        }
+      }
+    },
+    "Show keystrokes: on. Shortcuts and special keys are recorded for the Video studio, never what you type." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher les touches : activé. Les raccourcis et les touches spéciales sont enregistrés pour le studio vidéo, jamais ce que vous tapez."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar las teclas: activado. Los atajos y las teclas especiales se graban para el estudio de vídeo, nunca lo que escribes."
           }
         }
       }
@@ -4801,6 +7473,22 @@
         }
       }
     },
+    "Show the Camera Again Here" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réafficher la caméra ici"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volver a mostrar la cámara aquí"
+          }
+        }
+      }
+    },
     "Show the pointer" : {
       "localizations" : {
         "fr" : {
@@ -4829,6 +7517,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Afficher le nom des outils"
+          }
+        }
+      }
+    },
+    "Show typing" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher la saisie"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar la escritura"
           }
         }
       }
@@ -4893,6 +7597,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ciel"
+          }
+        }
+      }
+    },
+    "Slow" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lente"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lenta"
+          }
+        }
+      }
+    },
+    "Smooth" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Douce"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suave"
+          }
+        }
+      }
+    },
+    "Smoothing" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lissage"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suavizado"
+          }
+        }
+      }
+    },
+    "Softens fast zooms, pans and pointer moves." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adoucit les zooms rapides, les panoramiques et les mouvements du pointeur."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suaviza los zooms rápidos, los desplazamientos y los movimientos del puntero."
           }
         }
       }
@@ -4977,6 +7745,54 @@
         }
       }
     },
+    "Speed" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vitesse"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Velocidad"
+          }
+        }
+      }
+    },
+    "Split" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couper"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dividir"
+          }
+        }
+      }
+    },
+    "Split the clip at the playhead" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couper le plan à la tête de lecture"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dividir el clip en el cabezal"
+          }
+        }
+      }
+    },
     "Spotlight" : {
       "localizations" : {
         "es" : {
@@ -5041,6 +7857,38 @@
         }
       }
     },
+    "Start earlier" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commencer plus tôt"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empezar antes"
+          }
+        }
+      }
+    },
+    "Start later" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commencer plus tard"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empezar después"
+          }
+        }
+      }
+    },
     "Steel" : {
       "localizations" : {
         "es" : {
@@ -5101,6 +7949,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Detener la grabación — %@"
+          }
+        }
+      }
+    },
+    "Style" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Style"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estilo"
           }
         }
       }
@@ -5265,6 +8129,22 @@
         }
       }
     },
+    "Target" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cible"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Objetivo"
+          }
+        }
+      }
+    },
     "Text" : {
       "localizations" : {
         "es" : {
@@ -5329,6 +8209,22 @@
         }
       }
     },
+    "The camera is not available." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La caméra n'est pas disponible."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La cámara no está disponible."
+          }
+        }
+      }
+    },
     "The display to record is no longer available." : {
       "localizations" : {
         "fr" : {
@@ -5373,6 +8269,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Los márgenes ya están equilibrados."
+          }
+        }
+      }
+    },
+    "The recording couldn't be read for the export." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’enregistrement n’a pas pu être lu pour l’export."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se ha podido leer la grabación para exportarla."
+          }
+        }
+      }
+    },
+    "The recording goes on without it." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'enregistrement continue sans elle."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La grabación continúa sin ella."
           }
         }
       }
@@ -5425,6 +8353,22 @@
         }
       }
     },
+    "The recording's studio files can't be read." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les fichiers du studio de cet enregistrement sont illisibles."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pueden leer los archivos del estudio de esta grabación."
+          }
+        }
+      }
+    },
     "The unredacted original stays in your history." : {
       "localizations" : {
         "es" : {
@@ -5437,6 +8381,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "L'original non masqué reste dans votre historique."
+          }
+        }
+      }
+    },
+    "The video couldn't be written." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La vidéo n’a pas pu être écrite."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se ha podido escribir el vídeo."
           }
         }
       }
@@ -5489,6 +8449,86 @@
         }
       }
     },
+    "This language can't be transcribed on this Mac." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette langue ne peut pas être transcrite sur ce Mac."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este idioma no se puede transcribir en este Mac."
+          }
+        }
+      }
+    },
+    "This recording can't be edited" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet enregistrement n’est pas modifiable"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta grabación no se puede editar"
+          }
+        }
+      }
+    },
+    "This recording has no camera. Choose a camera in the recording bar to appear in a bubble." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet enregistrement n’a pas de caméra. Choisissez une caméra dans la barre d’enregistrement pour apparaître dans une bulle."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta grabación no tiene cámara. Elige una cámara en la barra de grabación para aparecer en una burbuja."
+          }
+        }
+      }
+    },
+    "This recording has no pointer data: the cursor can't be redrawn." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet enregistrement n’a pas de données de pointeur : le curseur ne peut pas être redessiné."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta grabación no tiene datos del puntero: el cursor no se puede redibujar."
+          }
+        }
+      }
+    },
+    "This recording has no sound to transcribe." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet enregistrement n’a pas de son à transcrire."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta grabación no tiene sonido que transcribir."
+          }
+        }
+      }
+    },
     "This shortcut is used by another app or reserved by macOS." : {
       "localizations" : {
         "es" : {
@@ -5521,6 +8561,134 @@
         }
       }
     },
+    "Top" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haut"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arriba"
+          }
+        }
+      }
+    },
+    "Top left" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En haut à gauche"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arriba a la izquierda"
+          }
+        }
+      }
+    },
+    "Top right" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En haut à droite"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arriba a la derecha"
+          }
+        }
+      }
+    },
+    "Transcribed on this Mac: the sound never leaves it. Nothing is transcribed until you ask." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transcrit sur ce Mac : le son n’en sort jamais. Rien n’est transcrit tant que vous ne le demandez pas."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se transcribe en este Mac: el sonido nunca sale de él. No se transcribe nada hasta que lo pidas."
+          }
+        }
+      }
+    },
+    "Transcribes the recording's sound on this Mac" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transcrit le son de l’enregistrement sur ce Mac"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transcribe el sonido de la grabación en este Mac"
+          }
+        }
+      }
+    },
+    "Transcribing…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transcription…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transcribiendo…"
+          }
+        }
+      }
+    },
+    "Transition" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transition"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transición"
+          }
+        }
+      }
+    },
+    "Trim Clip" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raccourcir le plan"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recortar el clip"
+          }
+        }
+      }
+    },
     "Try It Now" : {
       "localizations" : {
         "es" : {
@@ -5549,6 +8717,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Essayez une zone plus grande ou une image plus nette."
+          }
+        }
+      }
+    },
+    "Turn Off Automatic Zoom" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désactiver le zoom automatique"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desactivar el zoom automático"
+          }
+        }
+      }
+    },
+    "Turn On Automatic Zoom" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activer le zoom automatique"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activar el zoom automático"
           }
         }
       }
@@ -5597,6 +8797,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Appuyez sur les touches…"
+          }
+        }
+      }
+    },
+    "Typing" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisie"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escritura"
           }
         }
       }
@@ -5729,6 +8945,22 @@
         }
       }
     },
+    "Video studio" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Studio vidéo"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estudio de vídeo"
+          }
+        }
+      }
+    },
     "Welcome Guide" : {
       "localizations" : {
         "es" : {
@@ -5809,6 +9041,22 @@
         }
       }
     },
+    "YouTube, docs" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "YouTube, docs"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "YouTube, docs"
+          }
+        }
+      }
+    },
     "Your captures appear here for %@, with their annotations still editable." : {
       "localizations" : {
         "es" : {
@@ -5841,6 +9089,166 @@
         }
       }
     },
+    "Zoom" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoom"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoom"
+          }
+        }
+      }
+    },
+    "Zoom %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoom %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoom %@"
+          }
+        }
+      }
+    },
+    "Zoom %lld" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoom %lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoom %lld"
+          }
+        }
+      }
+    },
+    "Zoom target" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cible du zoom"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Objetivo del zoom"
+          }
+        }
+      }
+    },
+    "built-in" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "intégrée"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "integrada"
+          }
+        }
+      }
+    },
+    "captions on" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sous-titres activés"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "subtítulos activados"
+          }
+        }
+      }
+    },
+    "edited" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "modifiée"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "editado"
+          }
+        }
+      }
+    },
+    "external" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "externe"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "externa"
+          }
+        }
+      }
+    },
+    "follow" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "suivi"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "seguir"
+          }
+        }
+      }
+    },
+    "hidden" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "masquée"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "oculta"
+          }
+        }
+      }
+    },
     "macOS calls this permission “Screen Recording”, but Shooot never films your screen: it only takes a picture when you ask, and keeps it on your Mac." : {
       "localizations" : {
         "es" : {
@@ -5853,6 +9261,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "macOS appelle cette autorisation « Enregistrement de l'écran », mais Shooot ne filme jamais votre écran : il prend seulement une image quand vous le demandez, et la garde sur votre Mac."
+          }
+        }
+      }
+    },
+    "typing" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "saisie"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "escritura"
+          }
+        }
+      }
+    },
+    "typing…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "saisie…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "escribiendo…"
           }
         }
       }

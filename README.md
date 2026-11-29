@@ -47,10 +47,17 @@ when you capture or record, and never sends anything anywhere.
 
 All shortcuts can be changed in Settings.
 
+Other permissions are only asked when you turn on the feature that needs them: **Microphone** and **Camera**
+for recordings, **Input Monitoring** to show keystrokes in the Video studio (only shortcuts are recorded,
+never the text you type), and **Speech Recognition** to transcribe captions on your Mac.
+
 ## What it does
 
 - Area, window, full screen, scrolling and self-timer captures, with a pixel loupe.
-- Video and GIF recording of an area, a window or the full screen, with system audio and microphone.
+- Video and GIF recording of an area, a window or the full screen, with system audio, microphone and camera.
+- Video studio: automatic zooms that follow your clicks and typing, a smoothed and enlarged cursor, motion blur,
+  backgrounds, a movable camera bubble, keystrokes and captions transcribed on device. Cut, trim and speed up
+  on a timeline, then export to 16:9, 9:16 or 1:1 as MP4 or GIF. Every recording stays editable in the history.
 - Colour picker: copy any pixel on screen as HEX, RGB or HSL.
 - Editor with arrows, shapes, text, highlighter, counters, redaction, spotlight, crop, rotate and backgrounds.
 - Smart eraser, one-click background removal and auto-balance, on device.

@@ -126,7 +126,7 @@ private struct StyleTab: View {
                     ColorPicker(selection: customColor, supportsOpacity: false) { EmptyView() }
                         .labelsHidden()
                         .frame(width: 30, height: 30)
-                        .help(Text("Custom color"))
+                        .help(Text("Custom colour"))
                 }
             }
             StudioDivider()
