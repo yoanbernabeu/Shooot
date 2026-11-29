@@ -2,6 +2,12 @@
 
 All notable changes to Shooot. Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.2.1 — 2026-11-29
+
+### Fixed
+
+- The 0.2.0 release could not be built for Intel Macs. 0.2.1 is the first published build with everything listed in 0.2.0.
+
 ## 0.2.0 — 2026-11-29
 
 ### Added
