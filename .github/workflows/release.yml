@@ -3,7 +3,7 @@
 # Required repository secrets:
 #   SIGNING_CERTIFICATE_P12       base64 of the "Shooot Dev" certificate exported as .p12 (with its private key)
 #   SIGNING_CERTIFICATE_PASSWORD  password of that .p12
-#   HOMEBREW_TAP_TOKEN            fine-grained token with "Contents: read and write" on yoanbernabeu/homebrew-tap
+#   HOMEBREW_TAP_DEPLOY_KEY       private SSH key of a write deploy key on yoanbernabeu/homebrew-tap
 name: Release
 
 on:
@@ -80,10 +80,14 @@ jobs:
         # Pre-releases are not pushed to Homebrew.
         if: ${{ !github.event.release.prerelease }}
         env:
-          TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          TAP_KEY: ${{ secrets.HOMEBREW_TAP_DEPLOY_KEY }}
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          git clone --depth 1 "https://x-access-token:${TAP_TOKEN}@github.com/${TAP_REPOSITORY}.git" "$RUNNER_TEMP/tap"
+          KEY="$RUNNER_TEMP/tap_key"
+          printf '%s\n' "$TAP_KEY" > "$KEY"
+          chmod 600 "$KEY"
+          export GIT_SSH_COMMAND="ssh -i $KEY -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+          git clone --depth 1 "git@github.com:${TAP_REPOSITORY}.git" "$RUNNER_TEMP/tap"
           mkdir -p "$RUNNER_TEMP/tap/Casks"
           cp packaging/homebrew/shooot.rb "$RUNNER_TEMP/tap/Casks/shooot.rb"
           cd "$RUNNER_TEMP/tap"
