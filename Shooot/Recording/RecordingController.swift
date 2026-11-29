@@ -22,6 +22,8 @@ final class RecordingController {
     private static let temporaryPrefix = "Shooot Recording "
 
     @ObservationIgnored private var recorder: ScreenRecorder?
+    /// The Video studio's tracks (videos only, when "Prepare recordings for the Video studio" is on).
+    @ObservationIgnored private var studio: StudioRecording?
     @ObservationIgnored private var target: RecordingTarget?
     @ObservationIgnored private var format: RecordingFormat = .mp4
     @ObservationIgnored private var appName: String?
@@ -82,6 +84,13 @@ final class RecordingController {
             panel.orderFrontRegardless()
             framePanel = panel
         }
+        // The camera bubble moves to its corner of what is recorded, for framing during
+        // the countdown. GIFs have no camera.
+        if format == .mp4 {
+            CameraBubble.shared.attach(to: target)
+        } else {
+            CameraBubble.shared.hide()
+        }
 
         guard Preferences.shared.recordCountdown else { return startRecording() }
         phase = .countdown
@@ -111,10 +120,15 @@ final class RecordingController {
         tickTask?.cancel()
         statusItem?.showProcessing(progress: nil)
         stopWatching()
+        let studio = studio
         Task {
-            // Unconfirmed (ScreenCaptureKit never closed the file): read back like any other,
-            // and kept as is if it can't be read.
+            // Both streams stop together. Unconfirmed (ScreenCaptureKit never closed the
+            // file): read back like any other, and kept as is if it can't be read.
+            async let studioStopped: Void = Self.stop(studio)
             await recorder.stop()
+            await studioStopped
+            // The camera file is closed: the bubble can go now rather than after saving.
+            CameraBubble.shared.hide()
             await finish(recorder)
         }
     }
@@ -148,7 +162,12 @@ final class RecordingController {
         }
     }
 
-    /// Removes temporary videos left by a crash (unreadable without their final index).
+    private static func stop(_ studio: StudioRecording?) async {
+        await studio?.stop()
+    }
+
+    /// Removes temporary videos (and studio folders) left by a crash (unreadable without
+    /// their final index).
     static func removeStaleTemporaryFiles() {
         let folder = FileManager.default.temporaryDirectory
         let temporaryPrefix = temporaryPrefix
@@ -167,7 +186,8 @@ final class RecordingController {
         phase = .starting
         let preferences = Preferences.shared
         let isGIF = format == .gif
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(Self.temporaryPrefix)\(UUID().uuidString).mp4")
+        let name = "\(Self.temporaryPrefix)\(UUID().uuidString)"
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(name).mp4")
         let recorder = ScreenRecorder(outputURL: url)
         recorder.onUnexpectedStop = { [weak self] interruption in self?.handle(interruption) }
         self.recorder = recorder
@@ -181,9 +201,14 @@ final class RecordingController {
             }
         }
         clickHighlighter = highlighter
+        let studio = !isGIF && preferences.recordStudioData
+            ? StudioRecording(target: target, folder: FileManager.default.temporaryDirectory.appendingPathComponent("\(name) studio", isDirectory: true))
+            : nil
+        self.studio = studio
 
         Task { [weak self] in
             let microphone = !isGIF && preferences.recordMicrophone ? await Self.microphoneAccess() : false
+            if !isGIF { Self.checkCamera() }
             let options = RecordingOptions(
                 // GIF: sampled down to 15 fps afterwards; audio is pointless.
                 frameRate: isGIF ? 30 : preferences.recordFrameRate,
@@ -193,12 +218,18 @@ final class RecordingController {
                 systemAudio: !isGIF && preferences.recordSystemAudio,
                 microphone: microphone,
                 microphoneID: microphone ? AudioInputs.resolvedID(preferred: preferences.recordMicrophoneID) : nil,
-                clickOverlayWindowID: highlighter?.windowID
+                clickOverlayWindowID: highlighter?.windowID,
+                cameraBubbleWindowID: isGIF ? nil : CameraBubble.shared.windowID
             )
+            // The clean copy starts alongside, so both files begin as close as possible.
+            let studioStart = Task { await studio?.start(options: options) }
             do {
                 try await recorder.start(target, options: options)
+                await studioStart.value
             } catch {
                 try? FileManager.default.removeItem(at: url)
+                await studioStart.value
+                studio?.discard()
                 guard let self else { return }
                 let quitting = quitting
                 reset()
@@ -218,6 +249,16 @@ final class RecordingController {
             } else if let early = recorder.interruption {
                 handle(early)
             }
+        }
+    }
+
+    /// Camera turned on but unusable: the video is recorded without it, and the HUD says why.
+    private static func checkCamera() {
+        guard Preferences.shared.recordCamera, !CameraBubble.shared.isLive else { return }
+        if CameraDevices.isAuthorized {
+            HUD.shared.show(symbol: "video.slash", title: "Recording without camera", detail: String(localized: "No camera is available."), duration: 4)
+        } else {
+            CameraDevices.showDeniedHUD(recording: true)
         }
     }
 
@@ -324,6 +365,8 @@ final class RecordingController {
 
         guard duration.isFinite, duration > 0, let frame, let target else {
             // Never thrown away: whatever reached the disk goes to the captures folder.
+            // Studio data without a usable video is pointless.
+            studio?.discard()
             notices.append(await keepUnreadable(videoURL, recorder: recorder))
             reset()
             present(notices)
@@ -362,7 +405,9 @@ final class RecordingController {
             format = .mp4
         }
 
-        notices += await deliver(media: media, format: format, duration: duration, frame: frame, target: target)
+        // Unusable studio data is dropped silently: the plain video is what counts.
+        let studioFolder = format == .mp4 ? await studio?.finalize(plainStart: recorder.firstFrameTime) : nil
+        notices += await deliver(media: media, format: format, duration: duration, frame: frame, target: target, studio: studioFolder)
         reset()
         present(notices)
     }
@@ -395,7 +440,7 @@ final class RecordingController {
         )
     }
 
-    private func deliver(media: URL, format: RecordingFormat, duration: Double, frame: CGImage, target: RecordingTarget) async -> [Notice] {
+    private func deliver(media: URL, format: RecordingFormat, duration: Double, frame: CGImage, target: RecordingTarget, studio: URL?) async -> [Notice] {
         let preferences = Preferences.shared
         var notices: [Notice] = []
         var exportURL: URL?
@@ -411,11 +456,14 @@ final class RecordingController {
             }
         }
 
-        let scale = max(1, CGFloat(frame.width) / max(1, recordedPoints(target).width))
-        let info = RecordingInfo(format: format, duration: duration, fileName: "recording.\(format.fileExtension)")
+        let scale = max(1, CGFloat(frame.width) / max(1, target.pointSize.width))
+        var info = RecordingInfo(format: format, duration: duration, fileName: "recording.\(format.fileExtension)")
         let id: UUID
         do {
-            id = try CaptureStore.shared.addRecording(media: media, info: info, firstFrame: frame, scale: scale, kind: target.kind, exportURL: exportURL)
+            id = try CaptureStore.shared.addRecording(
+                media: media, info: info, firstFrame: frame, scale: scale, kind: target.kind, exportURL: exportURL, studio: studio
+            )
+            info = CaptureStore.shared.project(id)?.recording ?? info
         } catch {
             if let exportURL {
                 // The copy in the folder is the recording now.
@@ -455,15 +503,6 @@ final class RecordingController {
         )
     }
 
-    /// Size of the recorded content, in points.
-    private func recordedPoints(_ target: RecordingTarget) -> CGSize {
-        switch target {
-        case let .area(rect, _): rect.size
-        case let .window(info, _): info.frame.size
-        case let .screen(screen): screen.frame.size
-        }
-    }
-
     private static func firstFrame(of asset: AVURLAsset) async -> CGImage? {
         let generator = AVAssetImageGenerator(asset: asset)
         generator.appliesPreferredTrackTransform = true
@@ -471,6 +510,10 @@ final class RecordingController {
     }
 
     private func reset() {
+        // Already moved into the library, or never started: then this only cleans up.
+        studio?.discard()
+        studio = nil
+        CameraBubble.shared.hide()
         stopWatching()
         escapeHotkey = nil
         statusItem = nil

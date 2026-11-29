@@ -64,6 +64,9 @@ struct RecordingInfo: Codable, Hashable {
     var duration: Double
     /// Media file name inside the bundle ("recording.mp4").
     var fileName: String
+    /// The bundle has a `studio/` folder (clean copy, camera, events) for the Video studio.
+    /// Absent in GIFs, in recordings made without studio data and in older libraries.
+    var hasStudio: Bool?
 }
 
 /// Capture library: `~/Library/Application Support/Shooot/Library/<id>.shooot/`
@@ -159,6 +162,16 @@ final class CaptureStore {
     func mediaURL(_ id: UUID) -> URL? {
         let info = items.first(where: { $0.id == id })?.recording ?? project(id)?.recording
         return info.map { bundle(id).appendingPathComponent($0.fileName) }
+    }
+
+    /// The Video studio's folder of a recording, only when its clean copy and events exist.
+    func studioFolder(_ id: UUID) -> URL? {
+        let folder = bundle(id).appendingPathComponent(StudioFiles.folder, isDirectory: true)
+        let manager = FileManager.default
+        guard manager.fileExists(atPath: folder.appendingPathComponent(StudioFiles.screen).path),
+              manager.fileExists(atPath: folder.appendingPathComponent(StudioFiles.events).path)
+        else { return nil }
+        return folder
     }
 
     // MARK: - Reading
@@ -292,8 +305,10 @@ final class CaptureStore {
 
     /// Adds a screen recording: `media` is moved into the library, `firstFrame` serves as
     /// the thumbnail (and as `original.png`, so older versions of Shooot still list it).
+    /// `studio`, the Video studio's temporary folder, becomes the bundle's `studio/`; if it
+    /// can't be moved, the recording is still added, without studio data (folder deleted).
     @discardableResult
-    func addRecording(media: URL, info: RecordingInfo, firstFrame: CGImage, scale: CGFloat, kind: CaptureKind, exportURL: URL?) throws -> UUID {
+    func addRecording(media: URL, info: RecordingInfo, firstFrame: CGImage, scale: CGFloat, kind: CaptureKind, exportURL: URL?, studio: URL? = nil) throws -> UUID {
         let id = UUID()
         let bundleURL = bundle(id)
         do {
@@ -301,7 +316,17 @@ final class CaptureStore {
             try FileManager.default.moveItem(at: media, to: bundleURL.appendingPathComponent(info.fileName))
         } catch {
             try? FileManager.default.removeItem(at: bundleURL)
+            if let studio { try? FileManager.default.removeItem(at: studio) }
             throw error
+        }
+        var info = info
+        if let studio {
+            do {
+                try FileManager.default.moveItem(at: studio, to: bundleURL.appendingPathComponent(StudioFiles.folder, isDirectory: true))
+                info.hasStudio = true
+            } catch {
+                try? FileManager.default.removeItem(at: studio)
+            }
         }
         var project = CaptureProject(id: id, createdAt: .now, kind: kind, scale: scale, exportPath: exportURL?.path)
         project.recording = info

@@ -19,6 +19,8 @@ final class AreaSelectionSession {
     private var windows: [SelectionWindow] = []
     private var isFinished = false
     private var modeBar: ModeBarModel?
+    /// Screen showing the bar, where the camera bubble waits while choosing.
+    private var barScreen: NSScreen?
 
     init(
         snapshot: CaptureSnapshot,
@@ -73,14 +75,25 @@ final class AreaSelectionSession {
                 model.onFormat = { [weak self] format in
                     guard let self else { return }
                     setPurpose(format == .gif ? .recordGIF : .recordVideo, mode: windows.first?.selectionView.mode ?? .area)
+                    showCameraBubble()
                 }
             }
             model.onSelect = { [weak self] mode in self?.apply(mode) }
             let host = windows.first { NSMouseInRect(mouse, $0.frame, false) } ?? windows.first
             for window in windows { window.selectionView.showModeBar(model, visible: window === host) }
+            barScreen = host?.screen
+            showCameraBubble()
         }
         if !windows.contains(where: \.isKeyWindow) { windows.first?.makeKey() }
         (initialMode == .window ? NSCursor.pointingHand : NSCursor.crosshair).set()
+    }
+
+    /// Live camera bubble, for videos only, while choosing what to record.
+    private func showCameraBubble() {
+        guard purpose == .recordVideo, let screen = barScreen ?? windows.first?.screen else {
+            return CameraBubble.shared.hide()
+        }
+        CameraBubble.shared.showInViewfinder(on: screen)
     }
 
     /// Mode chosen in the all-in-one bar.
@@ -123,6 +136,8 @@ final class AreaSelectionSession {
     private func finish(_ outcome: SelectionOutcome) {
         guard !isFinished else { return }
         isFinished = true
+        // A recording keeps the bubble (it moves to what is recorded); a cancel closes it.
+        if case .cancelled = outcome { CameraBubble.shared.hide() }
         FrozenScreenPanel.dismiss(windows) { [completion, purpose] in completion(outcome, purpose) }
     }
 

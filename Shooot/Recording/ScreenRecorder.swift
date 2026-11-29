@@ -22,6 +22,15 @@ enum RecordingTarget {
         case .screen: .screen
         }
     }
+
+    /// Size of the recorded content, in points.
+    var pointSize: CGSize {
+        switch self {
+        case let .area(rect, screen): rect.intersection(screen.frame).size
+        case let .window(info, _): info.frame.size
+        case let .screen(screen): screen.frame.size
+        }
+    }
 }
 
 /// Encoding options read from the settings when a recording starts.
@@ -34,9 +43,27 @@ struct RecordingOptions {
     var microphone: Bool
     /// Microphone `uniqueID`; `nil` = the system default.
     var microphoneID: String?
-    /// Shooot's click-ring overlay: the only Shooot window kept in a display recording.
-    /// Without it (window recordings), the native, subtler click effect is used.
+    /// Shooot's click-ring overlay, kept in a display recording. Without it (window
+    /// recordings), the native, subtler click effect is used.
     var clickOverlayWindowID: CGWindowID?
+    /// The live camera bubble, also kept in a display recording. A window recording
+    /// films the window alone (desktop-independent filter): the bubble can't be in it,
+    /// the Video studio still has the camera on its own track.
+    var cameraBubbleWindowID: CGWindowID?
+
+    /// The Video studio's clean copy: same picture, without the pointer, clicks, any
+    /// Shooot window (click rings, camera bubble) or sound.
+    var studio: RecordingOptions {
+        var options = self
+        options.showsCursor = false
+        options.showsClicks = false
+        options.systemAudio = false
+        options.microphone = false
+        options.microphoneID = nil
+        options.clickOverlayWindowID = nil
+        options.cameraBubbleWindowID = nil
+        return options
+    }
 }
 
 /// One recording on ScreenCaptureKit, written straight to an MP4 by `SCRecordingOutput`
@@ -73,6 +100,8 @@ final class ScreenRecorder {
     private var isFinished = false
     private var isStopping = false
     private(set) var failure: Error?
+    /// Host-clock time of the first complete frame, in seconds: where the file starts.
+    private(set) var firstFrameTime: Double?
 
     init(outputURL: URL) {
         self.outputURL = outputURL
@@ -86,7 +115,8 @@ final class ScreenRecorder {
         let (filter, configuration) = try await Self.makeFilter(for: target, options: options)
 
         let stream = SCStream(filter: filter, configuration: configuration, delegate: bridge)
-        // Unused frames, but without a screen output ScreenCaptureKit logs every dropped frame.
+        // Only the first frame is looked at (start time); without a screen output,
+        // ScreenCaptureKit would also log every dropped frame.
         try stream.addStreamOutput(bridge, type: .screen, sampleHandlerQueue: bridge.queue)
 
         let outputConfiguration = SCRecordingOutputConfiguration()
@@ -155,6 +185,8 @@ final class ScreenRecorder {
             report(.stopped(error))
         case .inactive:
             report(.inactive)
+        case let .firstFrame(time):
+            if firstFrameTime == nil { firstFrameTime = time }
         }
     }
 
@@ -203,14 +235,16 @@ final class ScreenRecorder {
         }
         let ownPID = ProcessInfo.processInfo.processIdentifier
         let ownApps = content.applications.filter { $0.processID == ownPID }
-        // Every Shooot window stays out of the video, except the click rings.
+        // Every Shooot window stays out of the video, except the click rings and the camera bubble.
         let overlay = options.clickOverlayWindowID.flatMap { id in content.windows.first { $0.windowID == id } }
         if overlay != nil { configuration.showMouseClicks = false }
+        let keptIDs = Set([options.clickOverlayWindowID, options.cameraBubbleWindowID].compactMap { $0 })
+        let kept = content.windows.filter { keptIDs.contains($0.windowID) }
         let filter = ownApps.isEmpty
             ? SCContentFilter(display: display, excludingWindows: content.windows.filter {
-                $0.owningApplication?.processID == ownPID && $0.windowID != overlay?.windowID
+                $0.owningApplication?.processID == ownPID && !keptIDs.contains($0.windowID)
             })
-            : SCContentFilter(display: display, excludingApplications: ownApps, exceptingWindows: overlay.map { [$0] } ?? [])
+            : SCContentFilter(display: display, excludingApplications: ownApps, exceptingWindows: kept)
         let scale = screen.backingScaleFactor
 
         var points = screen.frame.size
@@ -233,13 +267,27 @@ nonisolated final class RecorderBridge: NSObject, SCStreamDelegate, SCStreamOutp
         case failed(Error)
         case streamStopped(Error)
         case inactive
+        /// Host-clock time of the first complete frame.
+        case firstFrame(Double)
     }
 
     let queue = DispatchQueue(label: "app.shooot.recording.frames", qos: .userInitiated)
     /// Set once, before the stream starts.
     var handler: (@Sendable (Event) -> Void)?
 
-    func stream(_ stream: SCStream, didOutputSampleBuffer sampleBuffer: CMSampleBuffer, of type: SCStreamOutputType) {}
+    /// Only read on `queue`, where every frame arrives.
+    private var sawFirstFrame = false
+
+    /// Frames are written by `SCRecordingOutput`; only the first complete one is looked at,
+    /// to know when the file starts on the host clock (shared with the camera and events).
+    func stream(_ stream: SCStream, didOutputSampleBuffer sampleBuffer: CMSampleBuffer, of type: SCStreamOutputType) {
+        guard type == .screen, !sawFirstFrame,
+              let attachments = CMSampleBufferGetSampleAttachmentsArray(sampleBuffer, createIfNecessary: false) as? [[SCStreamFrameInfo: Any]],
+              let rawStatus = attachments.first?[.status] as? Int, SCFrameStatus(rawValue: rawStatus) == .complete
+        else { return }
+        sawFirstFrame = true
+        handler?(.firstFrame(CMSampleBufferGetPresentationTimeStamp(sampleBuffer).seconds))
+    }
 
     func stream(_ stream: SCStream, didStopWithError error: Error) {
         handler?(.streamStopped(error))

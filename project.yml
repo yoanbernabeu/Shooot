@@ -28,11 +28,16 @@ targets:
         LSApplicationCategoryType: public.app-category.productivity
         NSHumanReadableCopyright: "© 2026 Shooot"
         NSMicrophoneUsageDescription: "Shooot records your microphone with a screen recording, only when you turn it on in Settings."
+        NSCameraUsageDescription: "Shooot shows your camera in a bubble during a screen recording, only when you turn the camera on."
+        # Lists an iPhone used as a webcam (Continuity Camera) among the cameras.
+        NSCameraUseContinuityCameraDeviceType: true
     entitlements:
       path: Shooot/Shooot.entitlements
       properties:
         # Hardened runtime: needed to record the microphone (off by default).
         com.apple.security.device.audio-input: true
+        # Hardened runtime: needed for the camera bubble in recordings (off by default).
+        com.apple.security.device.camera: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.shooot.Shooot
@@ -91,6 +96,12 @@ targets:
       - path: Shooot/Recording/RecordingMath.swift
         group: ShoootTests/AppSources
       - path: Shooot/Recording/GIFWriter.swift
+        group: ShoootTests/AppSources
+      - path: Shooot/Recording/CameraMath.swift
+        group: ShoootTests/AppSources
+      - path: Shooot/Studio/RecordingEvents.swift
+        group: ShoootTests/AppSources
+      - path: Shooot/Studio/RecordingEventMath.swift
         group: ShoootTests/AppSources
     settings:
       base:

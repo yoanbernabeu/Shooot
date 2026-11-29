@@ -24,6 +24,10 @@
 	<string>public.app-category.productivity</string>
 	<key>LSUIElement</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Shooot shows your camera in a bubble during a screen recording, only when you turn the camera on.</string>
+	<key>NSCameraUseContinuityCameraDeviceType</key>
+	<true/>
 	<key>NSHumanReadableCopyright</key>
 	<string>© 2026 Shooot</string>
 	<key>NSMicrophoneUsageDescription</key>

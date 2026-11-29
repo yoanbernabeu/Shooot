@@ -114,6 +114,17 @@ final class Preferences {
     /// Chosen microphone (`uniqueID`); `nil` = the system default.
     var recordMicrophoneID: String? { didSet { defaults.set(recordMicrophoneID, forKey: "recordMicrophoneID") } }
     var gifSize: GIFSize { didSet { defaults.set(gifSize.rawValue, forKey: "gifSize") } }
+    /// Camera bubble in videos (off by default; the permission is asked when it is turned on).
+    var recordCamera: Bool { didSet { defaults.set(recordCamera, forKey: "recordCamera") } }
+    /// Chosen camera (`uniqueID`); `nil` = the system's preferred camera.
+    var recordCameraID: String? { didSet { defaults.set(recordCameraID, forKey: "recordCameraID") } }
+    var cameraShape: CameraBubbleShape { didSet { defaults.set(cameraShape.rawValue, forKey: "cameraShape") } }
+    var cameraSize: CameraBubbleSize { didSet { defaults.set(cameraSize.rawValue, forKey: "cameraSize") } }
+    /// The live bubble shows you as in a mirror; the camera file is never mirrored.
+    var cameraMirror: Bool { didSet { defaults.set(cameraMirror, forKey: "cameraMirror") } }
+    /// Videos also keep a clean copy (no pointer, clicks or bubble), the camera and the
+    /// pointer events, so they can be opened in the Video studio.
+    var recordStudioData: Bool { didSet { defaults.set(recordStudioData, forKey: "recordStudioData") } }
 
     /// Shortcuts macOS refused (already taken by another app or not allowed).
     var unavailableShortcuts: Set<ShortcutAction> = []
@@ -148,6 +159,8 @@ final class Preferences {
             "recordFrameRate": 30,
             "recordShowCursor": true,
             "recordCountdown": true,
+            "cameraMirror": true,
+            "recordStudioData": true,
         ])
         copyToClipboard = defaults.bool(forKey: "copyToClipboard")
         saveToFolder = defaults.bool(forKey: "saveToFolder")
@@ -194,6 +207,12 @@ final class Preferences {
         recordMicrophone = defaults.bool(forKey: "recordMicrophone")
         recordMicrophoneID = defaults.string(forKey: "recordMicrophoneID")
         gifSize = GIFSize(rawValue: defaults.integer(forKey: "gifSize")) ?? .medium
+        recordCamera = defaults.bool(forKey: "recordCamera")
+        recordCameraID = defaults.string(forKey: "recordCameraID")
+        cameraShape = defaults.string(forKey: "cameraShape").flatMap(CameraBubbleShape.init) ?? .circle
+        cameraSize = defaults.string(forKey: "cameraSize").flatMap(CameraBubbleSize.init) ?? .medium
+        cameraMirror = defaults.bool(forKey: "cameraMirror")
+        recordStudioData = defaults.bool(forKey: "recordStudioData")
         lastAnnotationStyle = defaults.data(forKey: "lastAnnotationStyle").flatMap { try? JSONDecoder().decode(AnnotationStyle.self, from: $0) }
         savedStyles = defaults.data(forKey: "savedStyles").flatMap { try? JSONDecoder().decode([NamedStyle].self, from: $0) } ?? []
         lastBackground = defaults.data(forKey: "lastBackground").flatMap { try? JSONDecoder().decode(BackgroundStyle.self, from: $0) } ?? BackgroundStyle()

@@ -39,6 +39,13 @@ final class ModeBarModel {
     var showsMicrophones = false
     /// Microphones, read when the list opens.
     var microphones: [AudioInputs.Device] = []
+    /// Camera list and bubble options open above the bar.
+    var showsCameras = false
+    /// Cameras and the system's preferred one, read when the list opens.
+    var cameras: [CameraDevices.Device] = []
+    var systemCameraID: String?
+    /// Camera access was refused: the list says where to allow it.
+    var cameraDenied = false
     var onSelect: ((AllInOneMode) -> Void)?
     var onFormat: ((RecordingFormat) -> Void)?
     /// The bar changed size (format switch, microphone list): the host re-lays it out.
@@ -52,7 +59,10 @@ final class ModeBarModel {
     func select(_ format: RecordingFormat) {
         guard self.format != nil, self.format != format else { return }
         self.format = format
-        if format == .gif { showsMicrophones = false }
+        if format == .gif {
+            showsMicrophones = false
+            showsCameras = false
+        }
         onFormat?(format)
         onResize?()
     }
@@ -77,7 +87,70 @@ final class ModeBarModel {
     func toggleMicrophoneList() {
         if !showsMicrophones { microphones = AudioInputs.devices() }
         showsMicrophones.toggle()
+        showsCameras = false
         onResize?()
+    }
+
+    /// The permission is asked when the camera is turned on; the bubble shows right away.
+    func toggleCamera() {
+        guard format == .mp4 else { return }
+        if Preferences.shared.recordCamera {
+            Preferences.shared.recordCamera = false
+            CameraBubble.shared.update()
+        } else {
+            enableCamera()
+        }
+    }
+
+    func toggleCameraList() {
+        if !showsCameras { refreshCameras() }
+        showsCameras.toggle()
+        showsMicrophones = false
+        onResize?()
+    }
+
+    /// `nil` = "No camera".
+    func chooseCamera(_ id: String?) {
+        guard let id else {
+            Preferences.shared.recordCamera = false
+            return CameraBubble.shared.update()
+        }
+        Preferences.shared.recordCameraID = id
+        enableCamera()
+    }
+
+    func setCameraShape(_ shape: CameraBubbleShape) {
+        Preferences.shared.cameraShape = shape
+        CameraBubble.shared.update()
+    }
+
+    func setCameraSize(_ size: CameraBubbleSize) {
+        Preferences.shared.cameraSize = size
+        CameraBubble.shared.update()
+    }
+
+    func toggleCameraMirror() {
+        Preferences.shared.cameraMirror.toggle()
+        CameraBubble.shared.update()
+    }
+
+    private func refreshCameras() {
+        cameras = CameraDevices.devices()
+        systemCameraID = CameraDevices.resolved(preferred: nil)?.uniqueID
+    }
+
+    private func enableCamera() {
+        Task {
+            guard await CameraDevices.requestAccess() else {
+                // The HUD would sit under the viewfinder: the list explains instead.
+                cameraDenied = true
+                if !showsCameras { toggleCameraList() }
+                return
+            }
+            cameraDenied = false
+            Preferences.shared.recordCamera = true
+            CameraBubble.shared.update()
+        }
     }
 
     /// `nil` = the system default.
@@ -102,6 +175,10 @@ struct ModeBar: View {
         VStack(alignment: .leading, spacing: 0) {
             if model.showsMicrophones, model.format == .mp4 {
                 microphoneList
+                Rectangle().fill(Theme.hairline).frame(height: 0.5).padding(.horizontal, 6)
+            }
+            if model.showsCameras, model.format == .mp4 {
+                cameraPanel
                 Rectangle().fill(Theme.hairline).frame(height: 0.5).padding(.horizontal, 6)
             }
             mainRow
@@ -179,16 +256,14 @@ struct ModeBar: View {
                     help: microphoneHelp,
                     action: model.toggleMicrophone
                 )
-                Button(action: model.toggleMicrophoneList) {
-                    Image(systemName: model.showsMicrophones ? "chevron.down" : "chevron.up")
-                        .font(.system(size: 9, weight: .semibold))
-                        .foregroundStyle(.white.opacity(model.showsMicrophones ? 0.9 : 0.5))
-                        .frame(width: 16, height: 48)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .help(Text("Choose the microphone"))
-                .accessibilityLabel(Text("Choose the microphone"))
+                listChevron(isOpen: model.showsMicrophones, help: Text("Choose the microphone"), action: model.toggleMicrophoneList)
+                OptionToggle(
+                    symbol: preferences.recordCamera ? "video" : "video.slash",
+                    key: "C", isOn: preferences.recordCamera,
+                    help: cameraHelp,
+                    action: model.toggleCamera
+                )
+                listChevron(isOpen: model.showsCameras, help: Text("Choose the camera"), action: model.toggleCameraList)
             }
             OptionToggle(
                 symbol: "cursorarrow.click.2", key: nil, isOn: preferences.recordShowClicks,
@@ -196,6 +271,26 @@ struct ModeBar: View {
                 action: model.toggleClicks
             )
         }
+    }
+
+    /// Opens or closes a list above the bar.
+    private func listChevron(isOpen: Bool, help: Text, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: isOpen ? "chevron.down" : "chevron.up")
+                .font(.system(size: 9, weight: .semibold))
+                .foregroundStyle(.white.opacity(isOpen ? 0.9 : 0.5))
+                .frame(width: 16, height: 48)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(help)
+        .accessibilityLabel(help)
+    }
+
+    private var cameraHelp: Text {
+        guard Preferences.shared.recordCamera else { return Text("Camera: off") }
+        let name = CameraDevices.resolved(preferred: Preferences.shared.recordCameraID)?.localizedName ?? String(localized: "No camera")
+        return Text("Camera: \(name)")
     }
 
     private var microphoneHelp: Text {
@@ -210,11 +305,11 @@ struct ModeBar: View {
         // A chosen device that is gone counts as the default.
         let current = chosen.flatMap { available.contains($0) ? $0 : nil }
         return VStack(alignment: .leading, spacing: 1) {
-            microphoneRow(title: Text("System Default"), detail: model.microphones.first?.name, isChosen: current == nil) {
+            listRow(title: Text("System Default"), detail: model.microphones.first.map { Text(verbatim: $0.name) }, isChosen: current == nil) {
                 model.chooseMicrophone(nil)
             }
             ForEach(model.microphones) { device in
-                microphoneRow(title: Text(verbatim: device.name), detail: nil, isChosen: current == device.id) {
+                listRow(title: Text(verbatim: device.name), detail: nil, isChosen: current == device.id) {
                     model.chooseMicrophone(device.id)
                 }
             }
@@ -222,7 +317,96 @@ struct ModeBar: View {
         .padding(.vertical, 4)
     }
 
-    private func microphoneRow(title: Text, detail: String?, isChosen: Bool, action: @escaping () -> Void) -> some View {
+    /// Cameras on the left ("No camera" first), the bubble's look on the right.
+    private var cameraPanel: some View {
+        let preferences = Preferences.shared
+        let current = preferences.recordCamera
+            ? CameraMath.deviceID(preferred: preferences.recordCameraID, available: model.cameras.map(\.id), systemDefault: model.systemCameraID)
+            : nil
+        return HStack(alignment: .top, spacing: 0) {
+            VStack(alignment: .leading, spacing: 1) {
+                sectionTitle(Text("Camera")).padding(.horizontal, 10).padding(.bottom, 4)
+                if model.cameraDenied {
+                    cameraDeniedNotice
+                }
+                listRow(title: Text("No camera"), detail: nil, isChosen: current == nil) {
+                    model.chooseCamera(nil)
+                }
+                ForEach(model.cameras) { device in
+                    listRow(title: Text(verbatim: device.name), detail: Text(device.kind.label), isChosen: current == device.id) {
+                        model.chooseCamera(device.id)
+                    }
+                }
+            }
+            .frame(width: 300, alignment: .leading)
+            Rectangle().fill(Theme.hairline).frame(width: 0.5).padding(.vertical, 4).padding(.horizontal, 8)
+            VStack(alignment: .leading, spacing: 10) {
+                sectionTitle(Text("Bubble"))
+                optionRow(Text("Shape")) {
+                    Segmented(options: CameraBubbleShape.allCases, selected: preferences.cameraShape, readout: false, action: model.setCameraShape) { shape in
+                        shape == .circle ? Text("Circle") : Text("Rounded")
+                    }
+                }
+                optionRow(Text("Size")) {
+                    Segmented(options: CameraBubbleSize.allCases, selected: preferences.cameraSize, readout: true, action: model.setCameraSize) { size in
+                        switch size {
+                        case .small: Text(verbatim: "S")
+                        case .medium: Text(verbatim: "M")
+                        case .large: Text(verbatim: "L")
+                        }
+                    }
+                }
+                optionRow(Text("Mirror")) {
+                    SignalSwitch(isOn: preferences.cameraMirror, label: Text("Mirror"), action: model.toggleCameraMirror)
+                }
+            }
+            .frame(width: 210, alignment: .leading)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 2)
+        }
+        .padding(.vertical, 6)
+        .padding(.horizontal, 4)
+    }
+
+    private var cameraDeniedNotice: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Shooot isn't allowed to use the camera.")
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(.white.opacity(0.85))
+            Text("Allow Shooot in System Settings › Privacy & Security › Camera.")
+                .font(.system(size: 11))
+                .foregroundStyle(.white.opacity(0.5))
+                .fixedSize(horizontal: false, vertical: true)
+            Button("Open System Settings…") {
+                if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Camera") {
+                    NSWorkspace.shared.open(url)
+                }
+            }
+            .buttonStyle(.plain)
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundStyle(.white.opacity(0.85))
+        }
+        .padding(.horizontal, 10)
+        .padding(.bottom, 6)
+    }
+
+    private func sectionTitle(_ title: Text) -> some View {
+        title
+            .font(.system(size: 10, weight: .semibold))
+            .tracking(0.6)
+            .textCase(.uppercase)
+            .foregroundStyle(.white.opacity(0.4))
+    }
+
+    private func optionRow(_ label: Text, @ViewBuilder control: () -> some View) -> some View {
+        HStack {
+            label.font(.system(size: 11)).foregroundStyle(.white.opacity(0.6))
+            Spacer(minLength: 8)
+            control()
+        }
+    }
+
+    private func listRow(title: Text, detail: Text?, isChosen: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 8) {
                 Image(systemName: "checkmark")
@@ -230,7 +414,7 @@ struct ModeBar: View {
                     .opacity(isChosen ? 1 : 0)
                 title.font(.system(size: 12, weight: .medium))
                 if let detail {
-                    Text(verbatim: detail).font(.system(size: 11)).foregroundStyle(.white.opacity(0.45))
+                    detail.font(.system(size: 11)).foregroundStyle(.white.opacity(0.45))
                 }
                 Spacer(minLength: 0)
             }
@@ -239,6 +423,10 @@ struct ModeBar: View {
             .padding(.horizontal, 10)
             .frame(height: 26)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: 5, style: .continuous)
+                    .fill(.white.opacity(isChosen ? 0.06 : 0))
+            )
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -274,6 +462,62 @@ struct ModeBar: View {
             .foregroundStyle(.white.opacity(0.8))
         }
         .frame(minWidth: 96)
+    }
+}
+
+/// Small segmented control of the bubble options: the chosen segment in signal yellow.
+private struct Segmented<Option: Hashable & Identifiable>: View {
+    let options: [Option]
+    let selected: Option
+    /// Measurements (S / M / L) use the readout font.
+    let readout: Bool
+    let action: (Option) -> Void
+    let label: (Option) -> Text
+
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(options) { option in
+                let isChosen = option == selected
+                Button { action(option) } label: {
+                    label(option)
+                        .font(readout ? Theme.readout(11, isChosen ? .semibold : .regular) : .system(size: 11, weight: isChosen ? .semibold : .regular))
+                        .foregroundStyle(isChosen ? Theme.signal : .white.opacity(0.6))
+                        .padding(.horizontal, readout ? 9 : 8)
+                        .padding(.vertical, 3)
+                        .background(RoundedRectangle(cornerRadius: 4, style: .continuous).fill(.white.opacity(isChosen ? 0.12 : 0)))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(isChosen ? .isSelected : [])
+            }
+        }
+        .padding(2)
+        .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(.white.opacity(0.06)))
+    }
+}
+
+/// Compact on/off switch: signal yellow when on.
+private struct SignalSwitch: View {
+    let isOn: Bool
+    let label: Text
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Capsule()
+                .fill(isOn ? Theme.signal : .white.opacity(0.15))
+                .frame(width: 26, height: 16)
+                .overlay(alignment: isOn ? .trailing : .leading) {
+                    Circle()
+                        .fill(isOn ? Color(white: 0.08) : .white.opacity(0.75))
+                        .frame(width: 12, height: 12)
+                        .padding(2)
+                }
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 }
 

@@ -374,8 +374,8 @@ final class SelectionView: NSView {
             modeBar.select(mode)
             return
         }
-        // Recording: Tab switches between video and GIF; A and M (as typed, whatever the
-        // layout) toggle computer audio and the microphone for videos.
+        // Recording: Tab switches between video and GIF; A, M and C (as typed, whatever the
+        // layout) toggle computer audio, the microphone and the camera for videos.
         if let modeBar, modeBar.format != nil, event.keyCode == 48 {
             modeBar.toggleFormat()
             return
@@ -384,6 +384,7 @@ final class SelectionView: NSView {
             switch event.charactersIgnoringModifiers?.lowercased() {
             case "a": return modeBar.toggleSystemAudio()
             case "m": return modeBar.toggleMicrophone()
+            case "c": return modeBar.toggleCamera()
             default: break
             }
         }

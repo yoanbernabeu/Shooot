@@ -32,6 +32,12 @@ struct RecordingSettings: View {
                 Picker("Codec", selection: $preferences.recordCodec) {
                     ForEach(VideoCodec.allCases) { Text($0.label).tag($0) }
                 }
+                VStack(alignment: .leading, spacing: 2) {
+                    Toggle("Prepare recordings for the Video studio", isOn: $preferences.recordStudioData)
+                    Text("Keeps a second, clean copy of each video, with the pointer and the camera on their own tracks, so you can edit it in the studio. Uses more disk space.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
             }
 
             Section {

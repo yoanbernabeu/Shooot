@@ -166,7 +166,7 @@ final class CaptureController {
         case .cancelled: break
         case let .screen(display): recorder.begin(.screen(display.screen), format: format)
         case let .area(result, globalRect):
-            guard let screen = result.screen else { return }
+            guard let screen = result.screen else { return CameraBubble.shared.hide() }
             recorder.begin(.area(globalRect, screen: screen), format: format)
         case let .window(info, screen): recorder.begin(.window(info, screen: screen), format: format)
         }
