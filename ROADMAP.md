@@ -5,7 +5,7 @@ Nothing here is a promise or a date: order reflects priority.
 
 ## Next
 
-- **Lighter GIFs** — smaller GIF files for the same quality, with a shared palette and only the pixels that change written for each frame.
+- Nothing yet.
 
 ## Later
 
