@@ -5,7 +5,8 @@ Nothing here is a promise or a date: order reflects priority.
 
 ## Next
 
-- Nothing yet.
+- **Smarter history search** — find a capture by the app or window it was taken in, read the text of older captures that were never indexed, and match words split across two lines.
+- **Recapture the last area, everywhere** — a button on the quick-access card to take the same area again, and the same shortcut for video and GIF recordings.
 
 ## Later
 
