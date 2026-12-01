@@ -79,9 +79,12 @@ import Testing
     }
 
     @Test func gifEstimateIsCloseToWhatTheEncoderWrites() {
-        // 20.7 s at 960 × 540: the demo recording's GIF weighs 6.1 MB.
-        let bytes = StudioExportSettings.estimatedBytes(format: .gif, canvas: CGSize(width: 960, height: 540), fps: 60, duration: 20.7, hasAudio: true)
-        #expect(bytes > 4_500_000 && bytes < 8_000_000)
+        // Measured studio exports with the camera on: a busy 13.5 s at 960 × 540 weighs
+        // 8.2 MB, a calm 67.3 s at 796 × 540 weighs 5.7 MB. Within a factor of 3 of both.
+        let busy = Double(StudioExportSettings.estimatedBytes(format: .gif, canvas: CGSize(width: 960, height: 540), fps: 60, duration: 13.5, hasAudio: true))
+        let calm = Double(StudioExportSettings.estimatedBytes(format: .gif, canvas: CGSize(width: 796, height: 540), fps: 60, duration: 67.3, hasAudio: true))
+        #expect(busy > 8_200_000 / 3 && busy < 8_200_000 * 3)
+        #expect(calm > 5_700_000 / 3 && calm < 5_700_000 * 3)
     }
 
     @Test func gifResolutionFollowsTheGIFRecordingSize() {

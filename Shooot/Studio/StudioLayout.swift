@@ -197,9 +197,10 @@ nonisolated struct StudioExportSettings: Codable, Equatable, Sendable {
 
     static let audioBitRate = 160_000
 
-    /// Average share of a full frame re-sent by each later GIF frame (calibrated on a demo
-    /// recording with two zooms: 6.1 MB for 20.7 s at 960 × 540).
-    static let gifChangedFraction = 0.08
+    /// Average share of a full frame re-sent by each later GIF frame. Calibrated on studio
+    /// exports at 960 × 540 with the camera on: from 0.025 (few zooms) to 0.15 (lots of
+    /// motion); 0.06 sits in between, so the estimate stays within a factor of 2 to 3.
+    static let gifChangedFraction = 0.06
 
     /// Rough file size in bytes.
     static func estimatedBytes(format: Format, canvas: CGSize, fps: Int, duration: Double, hasAudio: Bool) -> Int {

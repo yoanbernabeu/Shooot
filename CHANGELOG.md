@@ -4,6 +4,10 @@ All notable changes to Shooot. Versions follow [Semantic Versioning](https://sem
 
 ## Unreleased
 
+### Changed
+
+- Lighter GIFs: GIF recordings are often 10 to 18 times smaller and GIFs exported from the Video studio 2 to 7 times smaller, with the same or better image quality.
+
 ### Fixed
 
 - History: the search field and the All / Edited / Recordings filters respond to clicks again on macOS 26.
