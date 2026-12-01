@@ -2,6 +2,14 @@
 
 All notable changes to Shooot. Versions follow [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+### Fixed
+
+- History: the search field and the All / Edited / Recordings filters respond to clicks again on macOS 26.
+- Video studio: the Undo, Redo, Copy and Export buttons at the top of the window are visible and clickable again on macOS 26.
+- Dragging a capture or a recording to the Finder keeps its name (date and time, from your file-name setting) instead of "Image PNG" or "recording.gif".
+
 ## 0.3.0 — 2026-11-29
 
 ### Added

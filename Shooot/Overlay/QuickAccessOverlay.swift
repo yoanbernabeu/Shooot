@@ -140,7 +140,13 @@ final class QuickAccessOverlay {
             dragProvider: {
                 // The file may still be being written: in that case, drag the image.
                 let size = model.fileURL.flatMap { try? FileManager.default.attributesOfItem(atPath: $0.path)[.size] as? Int } ?? 0
-                if size > 0, let url = model.fileURL, let provider = NSItemProvider(contentsOf: url) {
+                if size > 0, let url = model.fileURL, let provider = CaptureOutput.dragProvider(for: url) {
+                    return provider
+                }
+                // No saved file (saving off, or not written yet): a copy named like one.
+                let date = CaptureStore.shared.project(model.projectID)?.createdAt ?? .now
+                if let url = CaptureOutput.draggedFile(model.capture, id: model.projectID, date: date),
+                   let provider = CaptureOutput.dragProvider(for: url) {
                     return provider
                 }
                 return NSItemProvider(object: model.image)
@@ -185,7 +191,8 @@ final class QuickAccessOverlay {
             close: image.close,
             hoverChanged: image.hoverChanged,
             dragProvider: {
-                model.mediaURL.flatMap { NSItemProvider(contentsOf: $0) } ?? NSItemProvider()
+                CaptureActions.recordingDragURL(projectID: model.projectID, savedURL: model.fileURL)
+                    .flatMap { CaptureOutput.dragProvider(for: $0) } ?? NSItemProvider()
             },
             open: {
                 if let url = model.mediaURL { NSWorkspace.shared.open(url) }
@@ -218,7 +225,7 @@ final class QuickAccessOverlay {
         if card.panel.isKeyWindow { card.hostingView.returnFocus() }
         cards.remove(at: index)
         let model = card.model
-        recentlyClosed.append((CaptureResult(image: model.cgImage, scale: model.scale, screen: card.screen), model.fileURL, model.projectID, model.recording))
+        recentlyClosed.append((model.capture, model.fileURL, model.projectID, model.recording))
         if recentlyClosed.count > 5 { recentlyClosed.removeFirst() }
         card.autoDismissTask?.cancel()
 

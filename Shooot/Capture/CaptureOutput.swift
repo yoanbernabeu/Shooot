@@ -13,15 +13,19 @@ enum CaptureOutput {
     private static let dayFormatter = FileNaming.dayFormatter
 
     /// Name from the settings template: {date}, {time}, {n} (daily number), {kind}, {app}, {window}.
-    private static func baseName(for date: Date, kind: CaptureKind = .area, app: String? = nil, window: String? = nil) -> String {
+    /// `consumesCounter: false` reads the next {n} without taking it (nothing gets saved).
+    private static func baseName(for date: Date, kind: CaptureKind = .area, app: String? = nil, window: String? = nil,
+                                 consumesCounter: Bool = true) -> String {
         var template = Preferences.shared.fileNameTemplate.trimmingCharacters(in: .whitespaces)
         if template.isEmpty { template = Preferences.defaultFileNameTemplate }
         let name = FileNaming.expand(template, date: date, kind: kind.rawValue, app: app, window: window) {
             let defaults = UserDefaults.standard
             let today = dayFormatter.string(from: date)
             let counter = defaults.string(forKey: "fileCounterDay") == today ? defaults.integer(forKey: "fileCounter") + 1 : 1
-            defaults.set(today, forKey: "fileCounterDay")
-            defaults.set(counter, forKey: "fileCounter")
+            if consumesCounter {
+                defaults.set(today, forKey: "fileCounterDay")
+                defaults.set(counter, forKey: "fileCounter")
+            }
             return counter
         }
         return FileNaming.sanitize(name, date: date)
@@ -68,6 +72,64 @@ enum CaptureOutput {
             FileManager.default.fileExists(atPath: folder.appendingPathComponent($0).path)
         }
         return folder.appendingPathComponent(name)
+    }
+
+    // MARK: Drag and drop
+
+    /// Drag item for a file that keeps the file's name: without `suggestedName`, the Finder
+    /// names a SwiftUI drop after its type ("Image PNG.png", "Image GIF.gif").
+    static func dragProvider(for url: URL) -> NSItemProvider? {
+        guard let provider = NSItemProvider(contentsOf: url) else { return nil }
+        provider.suggestedName = url.deletingPathExtension().lastPathComponent
+        return provider
+    }
+
+    /// Where dragged captures without a saved file are written, one folder per capture.
+    private static var dragFolder: URL {
+        FileManager.default.temporaryDirectory.appendingPathComponent("Dragged captures", isDirectory: true)
+    }
+
+    /// Clears the files left by earlier drags (called at launch).
+    static func clearDraggedFiles() {
+        try? FileManager.default.removeItem(at: dragFolder)
+    }
+
+    /// Empty folder for one capture's dragged file: a dropped copy never keeps an older name.
+    private static func dragFolder(for id: UUID) -> URL? {
+        let folder = dragFolder.appendingPathComponent(id.uuidString, isDirectory: true)
+        try? FileManager.default.removeItem(at: folder)
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            return folder
+        } catch {
+            return nil
+        }
+    }
+
+    /// File to drag for an image that has no saved copy, named like a saved capture
+    /// (settings template at the capture's date) instead of a generic "Image.tiff".
+    /// Written synchronously: a drag needs the file when it starts.
+    static func draggedFile(_ result: CaptureResult, id: UUID, date: Date) -> URL? {
+        guard let folder = dragFolder(for: id) else { return nil }
+        let format = Preferences.shared.exportFormat
+        let name = baseName(for: date, kind: result.kind, app: result.appName, window: result.windowTitle, consumesCounter: false)
+        let url = folder.appendingPathComponent(name + "." + format.fileExtension)
+        do {
+            try ExportWriter.write(result.image, scale: result.scale, format: format,
+                                   standardSize: !result.exactSize && Preferences.shared.exportScale == .standard,
+                                   fixedWidth: result.exactSize ? 0 : Preferences.shared.exportWidth, to: url)
+            return url
+        } catch {
+            return nil
+        }
+    }
+
+    /// Copy of a recording kept in the library (named "recording.mp4"), under a capture's name.
+    /// An APFS clone: instant, and no extra space used.
+    static func draggedCopy(of media: URL, id: UUID, date: Date, kind: CaptureKind) -> URL? {
+        guard let folder = dragFolder(for: id) else { return nil }
+        let url = folder.appendingPathComponent(baseName(for: date, kind: kind, consumesCounter: false) + "." + media.pathExtension)
+        return (try? FileManager.default.copyItem(at: media, to: url)) != nil ? url : nil
     }
 
     /// Saves to the captures folder. Encoding happens in the background:

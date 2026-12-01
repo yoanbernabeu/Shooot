@@ -35,6 +35,8 @@ final class OverlayCardModel {
     let pointSize: CGSize
     let fileURL: URL?
     let projectID: UUID
+    /// Kind, app, window and exact size of the capture: names and sizes a dragged copy like a saved one.
+    let capture: CaptureResult
     /// Screen recording: the thumbnail is its first frame.
     let recording: RecordingInfo?
     var isHovering = false
@@ -51,6 +53,7 @@ final class OverlayCardModel {
         self.scale = capture.scale
         self.pointSize = capture.pointSize
         self.fileURL = fileURL
+        self.capture = capture
     }
 
     /// Recording file to share: the saved copy, or the library's.

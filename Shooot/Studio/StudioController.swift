@@ -129,26 +129,20 @@ final class StudioSession: NSObject, NSWindowDelegate {
         self.document = document
         let visible = (NSScreen.main ?? NSScreen.screens[0]).visibleFrame
         let size = CGSize(width: min(1440, visible.width * 0.94), height: min(900, visible.height * 0.92))
-        window = NSWindow(
+        // 52 pt header bar with the window buttons lined up in it.
+        window = HeaderBarWindow(
             contentRect: CGRect(origin: .zero, size: size),
-            styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
-            backing: .buffered,
-            defer: false
+            styleMask: [.titled, .closable, .miniaturizable, .resizable]
         )
         super.init()
         window.title = String(localized: "Video studio")
         window.subtitle = document.name
-        window.titleVisibility = .hidden
-        window.titlebarAppearsTransparent = true
         window.appearance = NSAppearance(named: .darkAqua)
         window.backgroundColor = NSColor(srgbRed: 0.078, green: 0.078, blue: 0.082, alpha: 1)
         window.isReleasedWhenClosed = false
         window.tabbingMode = .disallowed
         window.minSize = CGSize(width: 980, height: 640)
         window.delegate = self
-        // Empty unified toolbar: a 52 pt title bar, window buttons aligned with the header.
-        window.toolbar = NSToolbar(identifier: "ShoootStudioToolbar")
-        window.toolbarStyle = .unified
         window.contentView = NSHostingView(rootView: StudioView(document: document).ignoresSafeArea())
         window.setFrame(CGRect(x: visible.midX - size.width / 2, y: visible.midY - size.height / 2, width: size.width, height: size.height), display: false)
     }

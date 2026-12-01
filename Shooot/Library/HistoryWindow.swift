@@ -16,15 +16,12 @@ final class HistoryWindowController: NSObject, NSWindowDelegate {
 
     func show() {
         if window == nil {
-            let window = NSWindow(
+            // 52 pt header bar with the window buttons lined up in it.
+            let window = HeaderBarWindow(
                 contentRect: CGRect(x: 0, y: 0, width: 1000, height: 680),
-                styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
-                backing: .buffered,
-                defer: false
+                styleMask: [.titled, .closable, .miniaturizable, .resizable]
             )
             window.title = String(localized: "History")
-            window.titleVisibility = .hidden
-            window.titlebarAppearsTransparent = true
             window.appearance = NSAppearance(named: .darkAqua)
             window.backgroundColor = NSColor(srgbRed: 0.075, green: 0.075, blue: 0.08, alpha: 1)
             window.isReleasedWhenClosed = false
@@ -32,11 +29,6 @@ final class HistoryWindowController: NSObject, NSWindowDelegate {
             window.minSize = CGSize(width: 640, height: 420)
             window.setFrameAutosaveName("ShoootHistory")
             window.delegate = self
-            // Empty "unified" toolbar: the title bar is 52 pt tall and
-            // the window buttons line up with the header.
-            let toolbar = NSToolbar(identifier: "ShoootHistoryToolbar")
-            window.toolbar = toolbar
-            window.toolbarStyle = .unified
             window.contentView = NSHostingView(rootView: HistoryView().ignoresSafeArea())
             if !window.setFrameUsingName("ShoootHistory") { window.center() }
             self.window = window
@@ -216,12 +208,30 @@ enum CaptureActions {
         NSWorkspace.shared.activateFileViewerSelecting([url])
     }
 
+    /// A recording to drag: the saved copy, otherwise the library's file under a capture's
+    /// name (it is "recording.mp4" in the library).
+    static func recordingDragURL(projectID: UUID, savedURL: URL?) -> URL? {
+        if let savedURL, FileManager.default.fileExists(atPath: savedURL.path) { return savedURL }
+        let store = CaptureStore.shared
+        guard let media = store.mediaURL(projectID), FileManager.default.fileExists(atPath: media.path) else { return nil }
+        let project = store.project(projectID)
+        return CaptureOutput.draggedCopy(of: media, id: projectID, date: project?.createdAt ?? .now, kind: project?.kind ?? .area) ?? media
+    }
+
     static func dragProvider(_ item: CaptureItem) -> NSItemProvider {
-        if let url = mediaURL(item), let provider = NSItemProvider(contentsOf: url) { return provider }
-        if let url = item.exportURL, FileManager.default.fileExists(atPath: url.path), let provider = NSItemProvider(contentsOf: url) {
+        if item.recording != nil {
+            return recordingDragURL(projectID: item.id, savedURL: item.exportURL).flatMap { CaptureOutput.dragProvider(for: $0) } ?? NSItemProvider()
+        }
+        if let url = item.exportURL, FileManager.default.fileExists(atPath: url.path), let provider = CaptureOutput.dragProvider(for: url) {
             return provider
         }
-        if let result = finalResult(item) {
+        // Never saved, or the file was moved away: a copy named like a saved capture.
+        if var result = finalResult(item) {
+            result.kind = item.kind
+            if let url = CaptureOutput.draggedFile(result, id: item.id, date: item.createdAt),
+               let provider = CaptureOutput.dragProvider(for: url) {
+                return provider
+            }
             return NSItemProvider(object: NSImage(cgImage: result.image, size: result.pointSize))
         }
         return NSItemProvider()

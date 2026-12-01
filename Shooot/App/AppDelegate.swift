@@ -4,6 +4,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let hotkeys = HotkeyCenter()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        CaptureOutput.clearDraggedFiles()
         registerShortcuts()
         NotificationCenter.default.addObserver(forName: .shortcutsDidChange, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.registerShortcuts() }
