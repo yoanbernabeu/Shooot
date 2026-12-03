@@ -2,6 +2,12 @@
 
 All notable changes to Shooot. Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.5.0 — 2026-12-03
+
+### Added
+
+- Area capture: with "Adjust the area before capturing" on, drag a corner or an edge of the area to resize it before you capture.
+
 ## 0.4.0 — 2026-12-01
 
 ### Changed
