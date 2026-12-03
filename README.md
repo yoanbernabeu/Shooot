@@ -53,7 +53,7 @@ never the text you type), and **Speech Recognition** to transcribe captions on y
 
 ## What it does
 
-- Area, window, full screen, scrolling and self-timer captures, with a pixel loupe.
+- Area, window, full screen, scrolling and self-timer captures, with a pixel loupe and an optional step to resize the area before capturing.
 - Video and GIF recording of an area, a window or the full screen, with system audio, microphone and camera.
 - Video studio: automatic zooms that follow your clicks and typing, a smoothed and enlarged cursor, motion blur,
   backgrounds, a movable camera bubble, keystrokes and captions transcribed on device. Cut, trim and speed up

@@ -15,7 +15,7 @@ export interface Group { id: string; title: string; line: string; img: ImageMeta
 
 export const groups: Group[] = [
   { id: 'capture', title: 'Capture', line: 'Every way to grab the screen.', img: modeArea, alt: 'Area selection with the pixel loupe', rows: [
-    ['Area', 'Pixel loupe, live size readout, adjust the frame before capturing', '⇧⌘2'],
+    ['Area', 'Pixel loupe, live size readout, optional handles to resize the frame before capturing', '⇧⌘2'],
     ['Window', 'Click any window, with or without its shadow', '⇧⌘6'],
     ['Full screen', 'The whole screen in one key', '⇧⌘1'],
     ['Scrolling', 'Scroll the content, Shooot stitches one tall image; optional auto-scroll', '⇧⌘7'],
