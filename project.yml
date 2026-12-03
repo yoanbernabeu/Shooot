@@ -101,6 +101,8 @@ targets:
         group: ShoootTests/AppSources
       - path: Shooot/Recording/CameraMath.swift
         group: ShoootTests/AppSources
+      - path: Shooot/Capture/AreaSelection/SelectionHandle.swift
+        group: ShoootTests/AppSources
       - path: Shooot/Studio/RecordingEvents.swift
         group: ShoootTests/AppSources
       - path: Shooot/Studio/RecordingEventMath.swift

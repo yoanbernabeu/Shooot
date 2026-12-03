@@ -31,6 +31,7 @@ enum SelectionPurpose {
 /// Selection view, fully in Core Animation to stay smooth even on a 5K display.
 ///
 /// - drag: draws the area (⇧ square, hold space to move it)
+/// - pending area: drag inside to move it, drag a corner or an edge to resize it
 /// - space: toggles between area and window
 /// - escape: cancels
 final class SelectionView: NSView {
@@ -67,6 +68,8 @@ final class SelectionView: NSView {
     /// Finished area that is still adjustable ("adjust before capturing" setting).
     private var pendingRect: CGRect?
     private var isMovingPending = false
+    /// Handle being dragged on the pending area, with the area and point at grab time.
+    private var resizing: (handle: SelectionHandle, rect: CGRect, start: CGPoint)?
     /// Active fixed size (F key), centered under the cursor.
     private var presetIndex: Int?
     /// The pending area comes from a fixed size: measurements in pixels.
@@ -236,7 +239,28 @@ final class SelectionView: NSView {
         if mouse == nil, let window, isOverModeBar(convert(window.mouseLocationOutsideOfEventStream, from: nil)) {
             return NSCursor.arrow.set()
         }
+        if mode == .area, let pending = pendingRect, let window {
+            if let resizing { return Self.cursor(for: resizing.handle).set() }
+            if isMovingPending { return NSCursor.closedHand.set() }
+            let point = convert(window.mouseLocationOutsideOfEventStream, from: nil)
+            if let handle = SelectionHandle.hit(point, in: pending) { return Self.cursor(for: handle).set() }
+            if pending.contains(point) { return NSCursor.openHand.set() }
+        }
         (mode == .window ? NSCursor.pointingHand : NSCursor.crosshair).set()
+    }
+
+    private static func cursor(for handle: SelectionHandle) -> NSCursor {
+        let position: NSCursor.FrameResizePosition = switch handle {
+        case .topLeft: .topLeft
+        case .top: .top
+        case .topRight: .topRight
+        case .right: .right
+        case .bottomRight: .bottomRight
+        case .bottom: .bottom
+        case .bottomLeft: .bottomLeft
+        case .left: .left
+        }
+        return NSCursor.frameResize(position: position, directions: .all)
     }
 
     override func mouseEntered(with event: NSEvent) {
@@ -275,11 +299,20 @@ final class SelectionView: NSView {
             return
         }
         if let rect = presetRect { return complete(rect) }
-        // Pending area: clicking inside moves it, clicking elsewhere starts a new one.
-        if let pending = pendingRect, pending.contains(point) {
-            isMovingPending = true
-            lastMovePoint = point
-            return
+        // Pending area: a corner or an edge resizes it, clicking inside moves it,
+        // clicking elsewhere starts a new one.
+        if let pending = pendingRect {
+            if let handle = SelectionHandle.hit(point, in: pending) {
+                resizing = (handle, pending, point)
+                updateCursor()
+                return
+            }
+            if pending.contains(point) {
+                isMovingPending = true
+                lastMovePoint = point
+                updateCursor()
+                return
+            }
         }
         pendingRect = nil
         dragStart = point
@@ -290,6 +323,15 @@ final class SelectionView: NSView {
     }
 
     override func mouseDragged(with event: NSEvent) {
+        if let resizing {
+            // From the area at grab time: no drift once an edge hits the screen or the minimum size.
+            let point = clamp(convert(event.locationInWindow, from: nil))
+            let rect = resizing.handle.resize(resizing.rect, dx: point.x - resizing.start.x, dy: point.y - resizing.start.y, within: bounds)
+            pendingRect = alignedToPixels(rect)
+            mouse = point
+            refresh()
+            return
+        }
         if isMovingPending, let pending = pendingRect {
             let point = convert(event.locationInWindow, from: nil)
             moveRect(pending, dx: point.x - lastMovePoint.x, dy: point.y - lastMovePoint.y)
@@ -319,7 +361,12 @@ final class SelectionView: NSView {
     }
 
     override func mouseUp(with event: NSEvent) {
-        if isMovingPending { isMovingPending = false; return }
+        if resizing != nil || isMovingPending {
+            resizing = nil
+            isMovingPending = false
+            updateCursor()
+            return
+        }
         guard mode == .area else { return }
         guard let rect = selectionRect, rect.width >= 4, rect.height >= 4 else {
             modeBarHost?.animator().alphaValue = 1
@@ -457,15 +504,18 @@ final class SelectionView: NSView {
             dy = side * (dy < 0 ? -1 : 1)
         }
         let rect = CGRect(x: start.x, y: start.y, width: dx, height: dy).standardized
-        // Aligned to the physical pixel grid for a crisp crop.
+        return alignedToPixels(rect).intersection(bounds)
+    }
+
+    /// Aligned to the physical pixel grid for a crisp crop.
+    private func alignedToPixels(_ rect: CGRect) -> CGRect {
         let scale = snapshot.scale
-        let aligned = CGRect(
+        return CGRect(
             x: (rect.minX * scale).rounded() / scale,
             y: (rect.minY * scale).rounded() / scale,
             width: (rect.width * scale).rounded() / scale,
             height: (rect.height * scale).rounded() / scale
         )
-        return aligned.intersection(bounds)
     }
 
     private func clamp(_ point: CGPoint) -> CGPoint {
@@ -507,7 +557,7 @@ final class SelectionView: NSView {
         if let rect = focus {
             dimPath.addRect(rect)
             borderLayer.path = CGPath(rect: rect.insetBy(dx: -0.5, dy: -0.5), transform: nil)
-            cornersLayer.path = cornersPath(for: rect, showCenter: mode == .area)
+            cornersLayer.path = cornersPath(for: rect, showCenter: mode == .area, showEdges: mode == .area && pendingRect != nil)
             borderLayer.isHidden = false
             cornersLayer.isHidden = false
             crosshairLayer.isHidden = true
@@ -544,7 +594,7 @@ final class SelectionView: NSView {
         layoutHint()
     }
 
-    private func cornersPath(for rect: CGRect, showCenter: Bool) -> CGPath {
+    private func cornersPath(for rect: CGRect, showCenter: Bool, showEdges: Bool = false) -> CGPath {
         // AF brackets offset 4 pt from the frame, + AF point in the center.
         let length = min(16, rect.width / 3 + 4, rect.height / 3 + 4)
         let r = rect.insetBy(dx: -4, dy: -4)
@@ -563,6 +613,21 @@ final class SelectionView: NSView {
             path.move(to: CGPoint(x: point.x + sx * length, y: point.y))
             path.addLine(to: point)
             path.addLine(to: CGPoint(x: point.x, y: point.y + sy * length))
+        }
+        // Adjustable area: a tick in the middle of each edge says it can be grabbed too.
+        if showEdges {
+            let tick = min(12, rect.width / 4, rect.height / 4)
+            if tick >= 4 {
+                let c = CGPoint(x: rect.midX.rounded(), y: rect.midY.rounded())
+                for (a, b) in [
+                    (CGPoint(x: c.x - tick / 2, y: r.minY), CGPoint(x: c.x + tick / 2, y: r.minY)),
+                    (CGPoint(x: c.x - tick / 2, y: r.maxY), CGPoint(x: c.x + tick / 2, y: r.maxY)),
+                    (CGPoint(x: r.minX, y: c.y - tick / 2), CGPoint(x: r.minX, y: c.y + tick / 2)),
+                    (CGPoint(x: r.maxX, y: c.y - tick / 2), CGPoint(x: r.maxX, y: c.y + tick / 2)),
+                ] {
+                    path.move(to: a); path.addLine(to: b)
+                }
+            }
         }
         return path
     }
